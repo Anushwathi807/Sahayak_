@@ -11,7 +11,7 @@ import { useTeacher } from '../../contexts/TeacherContext'
 const ACCEPT = '.jpg,.jpeg,.png,.webp,.pdf,.docx,.xlsx'
 const MAX_BYTES = 10 * 1024 * 1024
 
-export default function TextbookScanner() {
+export default function TextbookScanner({ onSaved }) {
   const { api } = useAuth()
   const { preferences } = useTeacher()
   const navigate = useNavigate()
@@ -57,8 +57,14 @@ export default function TextbookScanner() {
     setSaving(true)
     setError('')
     try {
-      const res = await api.post('/curriculum/ingest', { subject: page.subject, language, full_text: page.full_text })
+      const res = await api.post('/curriculum/ingest', {
+        subject: page.subject,
+        language,
+        full_text: page.full_text,
+        title: (page.topics.slice(0, 3).join(', ') || page.summary).slice(0, 200),
+      })
       setSaved(res.chunks_stored)
+      onSaved?.()
     } catch (err) {
       setError(err.message)
     } finally {
@@ -80,10 +86,10 @@ export default function TextbookScanner() {
               e.preventDefault()
               read(e.dataTransfer.files?.[0])
             }}
-            className="flex cursor-pointer flex-col items-start gap-2 rounded-md border border-dashed border-field bg-ground px-5 py-6 hover:border-ink"
+            className="lift flex cursor-pointer flex-col items-start gap-2 rounded-2xl border border-dashed border-field bg-transparent px-5 py-6 hover:border-ink"
           >
             <span className="flex items-center gap-2 text-base font-semibold text-ink">
-              <Icon name="upload_file" size={22} className="text-brand" />
+              <Icon name="upload_file" size={22} className="text-accent" />
               Choose a photo or file of the page
             </span>
             <span className="text-sm text-ink-2">JPG, PNG, WEBP, PDF, Word (.docx) or Excel (.xlsx), up to 10 MB. You can also drop it here.</span>

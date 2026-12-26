@@ -33,7 +33,7 @@ function DiagramSample() {
       {['Seed', 'Sprout', 'Sapling', 'Tree'].map((s, i) => (
         <li key={s} className="flex items-center gap-1.5">
           {i > 0 && <span className="text-ink-3">then</span>}
-          <span className="rounded-sm border border-rule px-2 py-0.5">
+          <span className="rounded-full bg-sheet px-2.5 py-0.5">
             <span className="font-display font-bold">{i + 1}</span> {s}
           </span>
         </li>
@@ -69,7 +69,7 @@ function MarksSample() {
         {rows.map(([name, marks]) => (
           <li key={name} className="flex items-center justify-between gap-3">
             <span>{name}</span>
-            <span className="inline-flex h-7 w-14 items-center justify-end rounded-sm border border-field bg-sheet px-2 font-semibold tabular-nums text-entry">
+            <span className="inline-flex h-7 w-14 items-center justify-end rounded-lg border border-field bg-sheet px-2 font-semibold tabular-nums text-accent">
               {marks}
             </span>
           </li>
@@ -117,13 +117,13 @@ export default function WeekTable() {
     <>
       <ol className="flex flex-col md:hidden">
         {ROWS.map((row) => (
-          <li key={row.step} className="flex flex-col gap-2 border-b border-rule py-5 first:border-t first:border-t-ink last:border-b-0">
-            <h3 className="font-display text-xl font-semibold">{row.step}</h3>
+          <li key={row.step} className="flex flex-col gap-2 border-t border-line py-5">
+            <h3 className="font-serif text-2xl font-normal">{row.step}</h3>
             <p className="text-base text-ink-2">
               <span className="font-semibold text-ink">You ask: </span>"{row.ask}"
             </p>
             <p className="text-base">{row.gives}</p>
-            <div className="rounded-sm border border-rule bg-ground px-3.5 py-3">{row.sample}</div>
+            <div className="rounded-[14px] bg-surface px-3.5 py-3">{row.sample}</div>
           </li>
         ))}
       </ol>
@@ -137,7 +137,7 @@ function WideTable() {
     <div className="hidden md:block">
       <table className="w-full border-collapse text-left">
         <thead>
-          <tr className="border-b border-ink font-display text-xs font-semibold tracking-wide uppercase">
+          <tr className="border-b border-line text-xs font-medium text-ink-2">
             <th className="w-28 py-2.5 pr-4">Step</th>
             <th className="w-64 py-2.5 pr-4">You ask</th>
             <th className="py-2.5 pr-4">Sahayak gives you</th>
@@ -146,14 +146,14 @@ function WideTable() {
         </thead>
         <tbody>
           {ROWS.map((row) => (
-            <tr key={row.step} className="border-b border-rule align-top last:border-b-0">
-              <th scope="row" className="py-4 pr-4 font-display text-lg font-semibold">
+            <tr key={row.step} className="border-b border-line align-top">
+              <th scope="row" className="py-[18px] pr-4 font-serif text-2xl font-normal">
                 {row.step}
               </th>
-              <td className="py-4 pr-4 text-base text-ink-2">"{row.ask}"</td>
-              <td className="py-4 pr-4 text-base">{row.gives}</td>
-              <td className="py-4">
-                <div className="rounded-sm border border-rule bg-ground px-3.5 py-3">{row.sample}</div>
+              <td className="py-[18px] pr-4 text-base text-ink-2">"{row.ask}"</td>
+              <td className="py-[18px] pr-4 text-base">{row.gives}</td>
+              <td className="py-[18px]">
+                <div className="lift rounded-[14px] bg-surface px-3.5 py-3">{row.sample}</div>
               </td>
             </tr>
           ))}

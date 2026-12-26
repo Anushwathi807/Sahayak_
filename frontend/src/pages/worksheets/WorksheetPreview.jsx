@@ -65,7 +65,7 @@ function Question({ q, n, showAnswers }) {
   )
 }
 
-export default function WorksheetPreview({ worksheets, subject, onEditMix, onStartOver }) {
+export default function WorksheetPreview({ worksheets, subject, onEditMix, onStartOver, onRegenerate, regenerating }) {
   const { api } = useAuth()
   const [active, setActive] = useState(worksheets[0]?.grade)
   const [showAnswers, setShowAnswers] = useState(false)
@@ -103,8 +103,8 @@ export default function WorksheetPreview({ worksheets, subject, onEditMix, onSta
               aria-selected={w.grade === sheet.grade}
               onClick={() => setActive(w.grade)}
               className={cx(
-                'h-10 rounded-sm border px-4 text-sm font-semibold',
-                w.grade === sheet.grade ? 'border-ink bg-ink text-white' : 'border-field bg-sheet text-ink hover:border-ink'
+                'press h-[38px] rounded-full border px-3.5 text-sm font-medium transition-colors',
+                w.grade === sheet.grade ? 'border-brand bg-brand text-white' : 'border-field bg-sheet text-ink hover:border-[#a9aea6]'
               )}
             >
               Grade {w.grade}
@@ -112,6 +112,11 @@ export default function WorksheetPreview({ worksheets, subject, onEditMix, onSta
           ))}
         </div>
         <div className="flex flex-wrap gap-2">
+          {onRegenerate && (
+            <Button variant="secondary" size="sm" icon="refresh" onClick={onRegenerate} loading={regenerating} loadingLabel="Writing">
+              New questions
+            </Button>
+          )}
           <Button variant="secondary" size="sm" icon="tune" onClick={onEditMix}>
             Change the question mix
           </Button>

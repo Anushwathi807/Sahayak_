@@ -15,6 +15,9 @@ __pycache__/
 venv/
 *.egg-info/
 
+# HTML frontend: Firebase web config, copied from config.example.js
+frontend-html/assets/js/config.js
+
 # Node / frontend
 node_modules/
 dist/

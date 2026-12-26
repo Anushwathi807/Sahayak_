@@ -4,6 +4,7 @@ import { EmptyState, Notice, Working } from '../../components/ui/Feedback'
 import { Field, TextArea } from '../../components/ui/Field'
 import LanguageSelect from '../../components/ui/LanguageSelect'
 import PageHeader from '../../components/ui/PageHeader'
+import Reveal from '../../components/ui/Reveal'
 import Sheet from '../../components/ui/Sheet'
 import { useAuth } from '../../contexts/AuthContext'
 import { useContent } from '../../contexts/ContentContext'
@@ -26,7 +27,7 @@ function missingPictureNote(result) {
 
 export default function VisualAidPage() {
   const { api } = useAuth()
-  const { current, addContent } = useContent()
+  const { current, addContent, restoring, saveError } = useContent()
   const { preferences, loaded } = useTeacher()
   const shown = current?.kind === 'visual_aid' ? current : null
 
@@ -37,6 +38,16 @@ export default function VisualAidPage() {
   const [error, setError] = useState('')
   const [showLabels, setShowLabels] = useState(true)
 
+  // After a reload the open visual aid arrives from the account a moment later; show its request.
+  const filledFor = useRef(shown?.id ?? null)
+  useEffect(() => {
+    if (!shown || shown.pending || filledFor.current === shown.id) return
+    filledFor.current = shown.id
+    setText(shown.request.text)
+    setLanguage(shown.request.language)
+    initialised.current = true
+  }, [shown])
+
   // Take the saved default once the account loads, then leave it to this picker.
   useEffect(() => {
     if (!loaded || initialised.current) return
@@ -44,11 +55,12 @@ export default function VisualAidPage() {
     setLanguage(preferences.language)
   }, [loaded, preferences.language])
 
-  const run = async (request) => {
+  const run = async (request, fresh = false) => {
     setBusy(true)
     setError('')
     try {
-      const result = await api.post('/generate/visual-aid', request)
+      // Reused when the same request was made before; "Draw again" asks for a fresh drawing.
+      const result = await api.post(`/generate/visual-aid${fresh ? '?fresh=true' : ''}`, request)
       addContent('visual_aid', request, result)
     } catch (err) {
       setError(err.message)
@@ -85,9 +97,11 @@ export default function VisualAidPage() {
     <>
       <PageHeader
         title="Visual aids"
+        icon="schema"
         description="Describe a process, a cycle or a workflow. Sahayak draws a picture to show the class, a labelled diagram to copy onto the blackboard, and explains each stage."
       />
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-[360px_minmax(0,1fr)]">
+      <Reveal>
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-[360px_minmax(0,1fr)]">
         <Sheet title="Describe the visual aid" className="print:hidden">
           <form onSubmit={generate} className="flex flex-col gap-4">
             <Field label="What should it show?" hint="Ask for a block diagram or flowchart to get boxes instead of circles.">
@@ -115,6 +129,7 @@ export default function VisualAidPage() {
             </Button>
             {busy && <Working>Writing the stages and drawing the picture. This usually takes 15 to 40 seconds.</Working>}
             {error && <Notice tone="error">{error}</Notice>}
+            {saveError && <Notice tone="error">{saveError}</Notice>}
           </form>
         </Sheet>
 
@@ -130,7 +145,7 @@ export default function VisualAidPage() {
                   icon="refresh"
                   loading={busy}
                   loadingLabel="Drawing"
-                  onClick={() => run(shown.request)}
+                  onClick={() => run(shown.request, true)}
                 >
                   Draw again
                 </Button>
@@ -226,13 +241,18 @@ export default function VisualAidPage() {
           </Sheet>
         ) : (
           <Sheet>
-            <EmptyState icon="draw" title="Your visual aid appears here">
-              Sahayak draws a picture for the class, a labelled diagram you can copy onto the board, and a short
-              explanation of each stage. Visual aids you make are also kept in your Library.
-            </EmptyState>
+            {restoring ? (
+              <Working>Reopening your visual aid</Working>
+            ) : (
+              <EmptyState icon="draw" title="Your visual aid appears here">
+                Sahayak draws a picture for the class, a labelled diagram you can copy onto the board, and a short
+                explanation of each stage. Visual aids you make are also saved in your Library.
+              </EmptyState>
+            )}
           </Sheet>
         )}
-      </div>
+        </div>
+      </Reveal>
     </>
   )
 }

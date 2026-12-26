@@ -21,7 +21,7 @@ export default function ReviewToolbar({ busy, language, speaking, onSimplify, on
   }
 
   return (
-    <div className="sticky top-16 z-20 mb-6 rounded-md border border-rule bg-sheet print:hidden">
+    <div className="sticky top-14 z-20 mb-6 rounded-[18px] bg-surface lg:top-16 print:hidden">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2.5">
         <div role="group" aria-label="Revise" className="flex flex-wrap items-center gap-2">
           <Button variant="secondary" size="sm" icon="auto_fix_high" onClick={onSimplify} disabled={!!busy}>

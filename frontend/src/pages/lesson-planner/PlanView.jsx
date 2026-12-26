@@ -33,13 +33,13 @@ export default function PlanView({ plan, saveWarning, onEdit, onNew }) {
       {plan.result.days.map((day) => {
         const periods = periodsForDay(plan, day.day)
         return (
-          <Sheet key={day.day} title={day.day === today ? `${day.day} (today)` : day.day} className="break-inside-avoid" bodyClassName="p-0">
+          <Sheet key={day.day} title={day.day === today ? `${day.day} (today)` : day.day} className="break-inside-avoid" bodyClassName="py-2">
             <div className="overflow-x-auto">
               <table className="w-full sm:min-w-[640px] border-collapse text-left">
                 <thead>
-                  <tr className="border-b border-ink font-display text-xs font-semibold tracking-wide uppercase">
+                  <tr className="border-b border-line text-xs font-medium text-ink-2">
                     <th className="px-5 py-2 sm:w-56">Subject</th>
-                    <th className="w-20 py-2 pr-3">Grade</th>
+                    <th className="w-20 py-2 pr-3 text-right">Grade</th>
                     <th className="w-48 py-2 pr-3 max-sm:hidden">Activity</th>
                     <th className="py-2 pr-5">What they do</th>
                   </tr>
@@ -56,7 +56,7 @@ export default function PlanView({ plan, saveWarning, onEdit, onNew }) {
                             </>
                           )}
                         </td>
-                        <td className="py-3 pr-3 font-semibold tabular-nums">{e.grade}</td>
+                        <td className="py-3 pr-3 text-right font-semibold tabular-nums">{e.grade}</td>
                         <td className="py-3 pr-3 text-sm max-sm:hidden">{ACTIVITY_LABELS[e.activity_type] ?? e.activity_type}</td>
                         <td className="py-3 pr-5 text-base leading-relaxed">
                           <span className="block text-sm font-semibold sm:hidden">{ACTIVITY_LABELS[e.activity_type] ?? e.activity_type}</span>

@@ -5,6 +5,7 @@ import ChoiceGroup from '../../components/ui/ChoiceGroup'
 import { Notice, Working } from '../../components/ui/Feedback'
 import { Field, TextArea } from '../../components/ui/Field'
 import LanguageSelect from '../../components/ui/LanguageSelect'
+import Magnetic from '../../components/ui/Magnetic'
 import Sheet from '../../components/ui/Sheet'
 import { useAuth } from '../../contexts/AuthContext'
 import { useContent } from '../../contexts/ContentContext'
@@ -162,16 +163,18 @@ export default function AskPanel() {
             Speak
           </Button>
           <div className="flex sm:justify-end">
-            <Button type="submit" size="lg" icon="send" loading={busy} loadingLabel="Working" className="w-full sm:w-auto">
-              Ask Sahayak
-            </Button>
+            <Magnetic>
+              <Button type="submit" size="lg" icon="send" loading={busy} loadingLabel="Working" className="w-full sm:w-auto">
+                Ask Sahayak
+              </Button>
+            </Magnetic>
           </div>
         </div>
         {busy && <Working>{stage}. This usually takes 5 to 15 seconds.</Working>}
         {error && <Notice tone="error">{error}</Notice>}
         <div className="border-t border-rule pt-4">
-          <p className="mb-2 text-sm font-semibold text-ink">Try one of these</p>
-          <ul className="flex flex-col gap-1.5">
+          <p className="mb-2 text-sm font-medium text-ink">Try one of these</p>
+          <ul className="flex flex-wrap gap-2">
             {EXAMPLES.map((ex) => (
               <li key={ex.text}>
                 <button
@@ -182,7 +185,7 @@ export default function AskPanel() {
                     setText(ex.text)
                     setError('')
                   }}
-                  className="text-left text-sm text-entry hover:underline disabled:opacity-50"
+                  className="lift rounded-full border border-line bg-sheet px-3.5 py-1.5 text-left text-xs text-ink hover:border-[#a9aea6] disabled:opacity-50"
                 >
                   {ex.text}
                 </button>

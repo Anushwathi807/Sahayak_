@@ -1,58 +1,77 @@
 @import "tailwindcss";
 
-/* Sahayak: the School Progress Card world. Fonts load from index.html.
+/* Sahayak, "editorial greeting": a pale chalk-slate frame around a white sheet, work on tonal
+   panels with soft corners, near-black pill buttons and one teal accent for data and links.
+   Pinned user rules: no emojis, exactly one brand gradient (the Sahayak mark only), no glass or blur.
    static: band and subject inks are read through var() built at runtime, so every token must ship. */
 @theme static {
-  --font-sans: "Mukta", "Mukta Malar", "Noto Sans", system-ui, sans-serif;
-  --font-display: "Anek Latin", "Anek Devanagari", "Anek Tamil", "Mukta", "Mukta Malar", sans-serif;
+  --font-sans: "Instrument Sans", "Mukta", "Mukta Malar", "Noto Sans", system-ui, sans-serif;
+  --font-display: "Instrument Sans", "Mukta", "Mukta Malar", "Noto Sans", system-ui, sans-serif;
+  --font-serif: "Instrument Serif", "Mukta", Georgia, serif;
 
   --text-xs: 0.8125rem;
-  --text-xs--line-height: 1.25rem;
+  --text-xs--line-height: 1.4;
   --text-sm: 0.875rem;
-  --text-sm--line-height: 1.375rem;
-  --text-base: 1rem;
-  --text-base--line-height: 1.625rem;
-  --text-lg: 1.125rem;
-  --text-lg--line-height: 1.625rem;
-  --text-xl: 1.3125rem;
-  --text-xl--line-height: 1.75rem;
-  --text-2xl: 1.5625rem;
-  --text-2xl--line-height: 2rem;
-  --text-3xl: 1.875rem;
-  --text-3xl--line-height: 2.25rem;
-  --text-4xl: 2.375rem;
-  --text-4xl--line-height: 2.75rem;
-  --text-5xl: 3.25rem;
-  --text-5xl--line-height: 3.5rem;
+  --text-sm--line-height: 1.45;
+  --text-base: 0.9375rem;
+  --text-base--line-height: 1.55;
+  --text-lg: 1.0625rem;
+  --text-lg--line-height: 1.7;
+  --text-xl: 1.125rem;
+  --text-xl--line-height: 1.4;
+  --text-2xl: 1.25rem;
+  --text-2xl--line-height: 1.3;
+  --text-3xl: 1.5rem;
+  --text-3xl--line-height: 1.25;
+  --text-4xl: 2.5rem;
+  --text-4xl--line-height: 1.05;
+  --text-5xl: 4rem;
+  --text-5xl--line-height: 1.05;
 
-  /* Paper and ink */
-  --color-ground: #f4f6f2;
-  --color-sheet: #ffffff;
-  --color-rail: #fafbf8;
-  --color-ink: #17233a;
-  --color-ink-2: #4f5b6b;
-  --color-ink-3: #5f6a78;
-  --color-rule: #c9d0cc;
-  --color-field: #858f8a;
-  --color-tray: #e4e8e3;
+  --radius-sm: 10px; /* fields, small panels */
+  --radius-md: 22px; /* cards and dialogs */
+  --radius-lg: 22px;
 
-  /* The one brand pair; the gradient between them is .bg-masthead */
-  --color-brand: #0f5a47;
-  --color-brand-deep: #0b4a3a;
-  --color-brand-2: #16637f;
-  --color-brand-tint: #e3eee8;
+  /* Frame and surfaces */
+  --color-chrome: #f3f5f2; /* sidebar and top bar */
+  --color-sheet: #ffffff; /* the work sheet, fields, raised controls */
+  --color-surface: #f6f7f4; /* tonal panel, one step off white */
+  --color-surface-2: #eef0ec; /* hover, wells */
+  --color-ground: #eef0ec; /* wells, hovers and disabled fills inside the sheet */
+  --color-rail: #f3f5f2;
+  --color-tray: #eef0ec;
+
+  /* Text and lines */
+  --color-ink: #1f201d;
+  --color-ink-2: #5d5f5a; /* 6.4:1 on white */
+  --color-ink-3: #6b6d68;
+  --color-line: #e6e8e3; /* card and section edges */
+  --color-rule: #ebede8; /* row dividers */
+  --color-field: #cfd3cc; /* control strokes */
+
+  /* Primary is near-black; the one hue is teal, for data and links */
+  --color-brand: #1f201d;
+  --color-brand-deep: #363833;
+  --color-brand-2: #1b6e66;
+  --color-brand-tint: #e2efed;
   --color-on-brand-muted: #d7eae4;
+  --color-accent: #1b6e66;
+  --color-accent-deep: #134f49;
+  --color-accent-tint: #e2efed;
+  --color-nav-active: #e3e6e0;
 
   /* Entries and states */
-  --color-entry: #2350a8;
-  --color-attention: #b3312a;
-  --color-attention-tint: #f8e4e1;
-  --color-caution: #7a4f00;
-  --color-caution-tint: #fdf1d8;
-  --color-success: #1e6b45;
-  --color-success-tint: #e2f0e7;
+  --color-entry: #1b6e66;
+  --color-attention: #b42318;
+  --color-attention-ink: #7a1d14;
+  --color-attention-tint: #fdecea;
+  --color-caution: #92400e;
+  --color-caution-tint: #fffbeb;
+  --color-success: #2e7d32;
+  --color-success-ink: #04250e;
+  --color-success-tint: #dcfae5;
 
-  /* CBSE eight-point grade bands */
+  /* CBSE eight-point grade bands: a data scale, for scores only */
   --color-band-a1: #135a3a;
   --color-band-a2: #2a7f4c;
   --color-band-b1: #7faf3e;
@@ -62,7 +81,7 @@
   --color-band-d: #b8432a;
   --color-band-e: #8e2620;
 
-  /* Fixed subject inks */
+  /* Fixed subject inks (swatches only) */
   --color-subject-1: #2b5fae;
   --color-subject-2: #7a3d9c;
   --color-subject-3: #a55a16;
@@ -71,10 +90,14 @@
   --color-subject-6: #0e7383;
   --color-subject-7: #6b4f2a;
   --color-subject-8: #4a5a7a;
+
+  --shadow-float: 0 16px 40px -16px rgba(31, 32, 29, 0.28);
+  --shadow-lift: 0 14px 30px -18px rgba(31, 32, 29, 0.38);
 }
 
-@utility bg-masthead {
-  background-image: linear-gradient(90deg, #0f5a47 0%, #16637f 100%);
+/* The one brand gradient: the Sahayak mark only. */
+@utility bg-brand-mark {
+  background-image: linear-gradient(135deg, #1b6e66 0%, #0f4c5c 100%);
 }
 
 @layer base {
@@ -82,19 +105,21 @@
     -webkit-text-size-adjust: 100%;
   }
   body {
-    background: var(--color-ground);
+    background: var(--color-chrome);
     color: var(--color-ink);
     font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
     -webkit-font-smoothing: antialiased;
-    caret-color: var(--color-brand);
-    scrollbar-color: #a8b2ad transparent;
+    caret-color: var(--color-accent);
+    scrollbar-color: #b9beb6 transparent;
   }
   ::selection {
-    background: #cfe3da;
+    background: var(--color-accent-tint);
     color: var(--color-ink);
   }
   :focus-visible {
-    outline: 2px solid var(--color-brand-2);
+    outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }
   a {
@@ -114,8 +139,11 @@
     color: var(--color-ink);
     background: #fff;
   }
+  th {
+    font-weight: inherit;
+  }
   dialog::backdrop {
-    background: rgb(23 35 58 / 0.55);
+    background: rgb(31 32 29 / 0.5);
   }
   @media (prefers-reduced-motion: reduce) {
     *,
@@ -140,18 +168,18 @@
   -webkit-font-feature-settings: "liga";
   font-feature-settings: "liga";
   -webkit-font-smoothing: antialiased;
-  font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
+  font-variation-settings: "FILL" 0, "wght" 350, "GRAD" 0, "opsz" 20;
   user-select: none;
 }
 .material-symbols-outlined.filled {
-  font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 24;
+  font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 20;
 }
 
-/* The one authored motion: a sheet rising into place. */
+/* A panel rising into place. */
 @keyframes sheet-rise {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
@@ -168,9 +196,110 @@
   }
 }
 .skeleton {
-  background: var(--color-tray);
-  border-radius: 4px;
+  background: var(--color-surface-2);
+  border-radius: 999px;
   animation: skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+/* ---- Cursor response. Only on devices with a real pointer, and never under reduced motion. ---- */
+
+/* Clickable cards and tiles: lift towards the pointer, settle when pressed. */
+.lift {
+  transition:
+    transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 150ms,
+    border-color 150ms;
+}
+@media (hover: hover) and (pointer: fine) {
+  .lift:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lift);
+  }
+}
+.lift:active {
+  transform: translateY(0);
+  box-shadow: none;
+}
+
+/* Buttons and pills give a small press under the pointer. */
+.press:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+/* Data rows follow the pointer so a long register is easy to read across. */
+@media (hover: hover) and (pointer: fine) {
+  tbody.rows-hover > tr:hover > * {
+    background-color: rgb(31 32 29 / 0.03);
+  }
+}
+
+/* ---- Per-page accent: set at runtime on the app shell (see lib/pageTheme.js), consumed by the
+   header mark, panel ticks, the current step and hover edges. Defaults ship for print/no-JS. ---- */
+:root {
+  --page-accent: #1b6e66;
+  --page-deep: #134f49;
+  --page-tint: #e2efed;
+}
+
+/* A page settles in with one short rise when the route changes. */
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.page-enter {
+  animation: page-enter 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ---- 3D tilt cards. Flat for touch and reduced motion; the perspective lean is driven by the
+   --rx/--ry/--tz vars Tilt.jsx sets from pointer position. ---- */
+@media (hover: hover) and (pointer: fine) {
+  .tilt {
+    transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(var(--tz, 0px));
+    transition:
+      transform 170ms cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1);
+    will-change: transform;
+  }
+  .tilt:hover {
+    box-shadow: var(--shadow-lift);
+  }
+}
+.tilt:active {
+  transform: perspective(900px) rotateX(0deg) rotateY(0deg) translateY(0px);
+  box-shadow: none;
+}
+
+/* ---- Staggered panel reveals on scroll; delay comes from --d. ---- */
+.reveal {
+  opacity: 0;
+  transform: translateY(10px);
+}
+.reveal-in {
+  animation: sheet-rise 320ms cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0ms) both;
+}
+
+/* ---- The magnetic nudge on primary calls to action. ---- */
+.mag {
+  transform: translate(var(--mx, 0px), var(--my, 0px));
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Band strip segments name their band under the pointer, and the tall strip swells slightly. */
+.band-seg {
+  cursor: default;
+}
+@media (hover: hover) and (pointer: fine) {
+  .band-seg-tall:hover {
+    transform: scaleY(1.28);
+    transform-origin: top;
+  }
 }
 
 /* Rendered diagrams from the backend scale to their container. */
@@ -183,5 +312,14 @@
 @media print {
   body {
     background: #fff;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+    animation: none;
+  }
+  .tilt,
+  .mag {
+    transform: none;
   }
 }

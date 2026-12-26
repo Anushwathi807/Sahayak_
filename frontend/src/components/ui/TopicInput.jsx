@@ -19,7 +19,7 @@ export default function TopicInput({ label = 'Topics', value, onChange, placehol
 
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-sm font-semibold text-ink">
+      <label htmlFor={id} className="text-sm font-medium text-ink">
         {label}
       </label>
       <div className="flex gap-2">
@@ -41,15 +41,15 @@ export default function TopicInput({ label = 'Topics', value, onChange, placehol
         </Button>
       </div>
       {value.length > 0 && (
-        <ul className="flex flex-wrap gap-2 pt-1">
+        <ul className="flex flex-wrap gap-1.5 pt-1">
           {value.map((topic) => (
-            <li key={topic} className="inline-flex items-center gap-1 rounded-sm border border-rule bg-ground py-1 pr-1 pl-2.5 text-sm">
+            <li key={topic} className="inline-flex items-center gap-1 rounded-full bg-surface-2 py-[3px] pr-1 pl-3 text-sm">
               {topic}
               <button
                 type="button"
                 aria-label={`Remove ${topic}`}
                 onClick={() => onChange(value.filter((t) => t !== topic))}
-                className="flex h-6 w-6 items-center justify-center rounded-sm text-ink-2 hover:bg-rule hover:text-ink"
+                className="flex h-6 w-6 items-center justify-center rounded-full text-ink-2 hover:bg-field hover:text-ink"
               >
                 <Icon name="close" size={16} />
               </button>
@@ -57,9 +57,9 @@ export default function TopicInput({ label = 'Topics', value, onChange, placehol
           ))}
         </ul>
       )}
-      {hint && !error && <p className="text-sm text-ink-2">{hint}</p>}
+      {hint && !error && <p className="text-xs text-ink-2">{hint}</p>}
       {error && (
-        <p className="flex items-center gap-1.5 text-sm font-medium text-attention">
+        <p className="flex items-center gap-1.5 text-xs font-medium text-attention">
           <Icon name="error" size={16} />
           {error}
         </p>

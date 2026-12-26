@@ -41,7 +41,7 @@ function ClassProgress({ progress, onNavigate }) {
       <div className="overflow-x-auto">
         <table className="w-full sm:min-w-[460px] border-collapse text-left">
           <thead>
-            <tr className="border-b border-ink font-display text-xs font-semibold tracking-wide text-ink uppercase">
+            <tr className="border-b border-line text-xs font-medium text-ink-2">
               <th className="py-2 pr-3">Student</th>
               <th className="py-2 pr-3 max-sm:hidden">Grade</th>
               <th className="py-2 pr-3 text-right max-sm:hidden">Quizzes</th>
@@ -59,7 +59,7 @@ function ClassProgress({ progress, onNavigate }) {
                   <td className="py-2.5 pr-3 text-right tabular-nums max-sm:hidden">{attempts.length}</td>
                   <td
                     className={`py-2.5 pr-3 text-right font-semibold tabular-nums ${
-                      low ? 'text-attention underline decoration-2 underline-offset-4' : 'text-entry'
+                      low ? 'text-attention underline decoration-2 underline-offset-4' : 'text-ink'
                     }`}
                   >
                     {average == null ? '' : `${Math.round(average)}%`}
@@ -127,8 +127,8 @@ function TodayPeriods({ onNavigate }) {
     <div>
       <ul className="flex flex-col">
         {periods.map((p) => (
-          <li key={`${p.subject}-${p.topics.join()}`} className="border-b border-rule py-3 first:pt-0">
-            <SubjectInk subject={p.subject} className="font-display text-base font-semibold">
+          <li key={`${p.subject}-${p.topics.join()}`} className="border-b border-rule py-3 first:pt-0 last:border-b-0">
+            <SubjectInk subject={p.subject} className="text-base font-semibold">
               {p.subject} · {formatGrades(p.grades)}
             </SubjectInk>
             <p className="mt-0.5 text-sm text-ink-2">{p.topics.join(', ')}</p>
@@ -161,9 +161,9 @@ export default function AtAGlanceDialog({ open, onClose }) {
 
   return (
     <Dialog open={open} onClose={onClose} labelledBy="glance-title">
-      <div className="flex items-start justify-between gap-3 border-b border-ink px-6 pt-5 pb-4">
+      <div className="flex items-start justify-between gap-3 px-6 pt-[22px] pb-4">
         <div>
-          <h2 id="glance-title" className="text-3xl font-bold">
+          <h2 id="glance-title" className="font-serif text-[2rem] leading-tight font-normal">
             At a glance
           </h2>
           <p className="text-sm text-ink-2">
@@ -175,27 +175,27 @@ export default function AtAGlanceDialog({ open, onClose }) {
           type="button"
           aria-label="Close"
           onClick={onClose}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm text-ink-2 hover:bg-ground hover:text-ink"
+          className="press flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface text-ink hover:bg-surface-2"
         >
           <Icon name="close" size={24} />
         </button>
       </div>
-      <div className="grid flex-1 grid-cols-[minmax(0,1fr)] overflow-y-auto lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-        <section aria-labelledby="glance-progress" className="px-6 py-5">
-          <h3 id="glance-progress" className="mb-3 font-display text-lg font-semibold">
+      <div className="grid flex-1 grid-cols-[minmax(0,1fr)] items-start gap-3 overflow-y-auto px-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        <section aria-labelledby="glance-progress" className="rounded-[18px] bg-surface px-5 py-[18px]">
+          <h3 id="glance-progress" className="mb-3 text-base font-semibold">
             Class progress, weakest first
           </h3>
           <ClassProgress progress={progress} onNavigate={onClose} />
         </section>
-        <section aria-labelledby="glance-today" className="border-t border-rule px-6 py-5 lg:border-t-0 lg:border-l">
-          <h3 id="glance-today" className="mb-3 font-display text-lg font-semibold">
+        <section aria-labelledby="glance-today" className="rounded-[18px] bg-surface px-5 py-[18px]">
+          <h3 id="glance-today" className="mb-3 text-base font-semibold">
             Today's periods
           </h3>
           <TodayPeriods onNavigate={onClose} />
         </section>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-ink px-6 py-3.5">
-        <Link to="/analytics" onClick={onClose} className="text-sm font-semibold text-entry hover:underline">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-6 pt-4 pb-5">
+        <Link to="/analytics" onClick={onClose} className="text-sm font-semibold text-accent hover:underline">
           Open full analytics
         </Link>
         <Button onClick={onClose}>Close and continue</Button>

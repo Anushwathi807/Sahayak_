@@ -1,6 +1,7 @@
 from google import genai
-from google.genai import types
+from google.genai import errors, types
 
+from app.alerts import classify, report_key_problem
 from app.config import EMBEDDING_MODEL, GEMINI_API_KEY
 
 _client = genai.Client(api_key=GEMINI_API_KEY)
@@ -31,12 +32,18 @@ def chunk_text(text: str) -> list[str]:
 
 def embed_text(text: str, *, for_query: bool = False) -> list[float]:
     task_type = "RETRIEVAL_QUERY" if for_query else "RETRIEVAL_DOCUMENT"
-    result = _client.models.embed_content(
-        model=EMBEDDING_MODEL,
-        contents=text,
-        config=types.EmbedContentConfig(
-            output_dimensionality=EMBEDDING_DIMENSIONS,
-            task_type=task_type,
-        ),
-    )
+    try:
+        result = _client.models.embed_content(
+            model=EMBEDDING_MODEL,
+            contents=text,
+            config=types.EmbedContentConfig(
+                output_dimensionality=EMBEDDING_DIMENSIONS,
+                task_type=task_type,
+            ),
+        )
+    except errors.ClientError as exc:
+        kind = classify(exc.code, str(exc))
+        if kind:
+            report_key_problem("Gemini", kind, f"(embeddings) {exc}")
+        raise
     return result.embeddings[0].values

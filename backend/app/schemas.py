@@ -1,6 +1,7 @@
+from datetime import date
 from enum import Enum
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.icons import ICON_KEYS
 
@@ -67,13 +68,30 @@ class TextbookPageResult(BaseModel):
 
 
 class CurriculumIngestRequest(BaseModel):
-    subject: str
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    subject: str = Field(min_length=1, max_length=60)
     language: Language
     full_text: str
+    # Shown in the saved-pages list so the teacher can tell pages apart, e.g. the page's topics.
+    title: str = Field(default="", max_length=200)
 
 
 class CurriculumIngestResult(BaseModel):
     chunks_stored: int
+    source_id: str
+
+
+class CurriculumSource(BaseModel):
+    """One saved textbook page (all of its passages). id "legacy" groups passages saved before
+    pages were tracked, so they can still be removed."""
+
+    id: str
+    subject: str
+    language: str
+    title: str
+    passages: int
+    saved_at: int | None = Field(default=None, description="Milliseconds since epoch")
 
 
 class QuestionType(str, Enum):
@@ -335,8 +353,19 @@ class LessonPlanResult(BaseModel):
 
 
 class StudentCreateRequest(BaseModel):
-    name: str
-    grade: int
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    name: str = Field(min_length=1, max_length=80)
+    grade: int = Field(ge=1, le=8)
+
+
+class StudentUpdateRequest(BaseModel):
+    """Partial update: only the fields sent are changed."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    name: str | None = Field(default=None, min_length=1, max_length=80)
+    grade: int | None = Field(default=None, ge=1, le=8)
 
 
 class Student(BaseModel):
@@ -346,9 +375,21 @@ class Student(BaseModel):
 
 
 class QuizCreateRequest(BaseModel):
-    title: str
-    subject: str
-    grade: int
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    title: str = Field(min_length=1, max_length=120)
+    subject: str = Field(min_length=1, max_length=60)
+    grade: int = Field(ge=1, le=8)
+
+
+class QuizUpdateRequest(BaseModel):
+    """Partial update: only the fields sent are changed."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    title: str | None = Field(default=None, min_length=1, max_length=120)
+    subject: str | None = Field(default=None, min_length=1, max_length=60)
+    grade: int | None = Field(default=None, ge=1, le=8)
 
 
 class Quiz(BaseModel):
@@ -358,11 +399,24 @@ class Quiz(BaseModel):
     grade: int
 
 
-class AttemptCreateRequest(BaseModel):
-    quiz_id: str
-    student_id: str
-    score: float
-    max_score: float
+class _MarkFields(BaseModel):
+    score: float = Field(ge=0)
+    max_score: float = Field(gt=0)
+
+    @model_validator(mode="after")
+    def score_within_max(self):
+        if self.score > self.max_score:
+            raise ValueError("The mark cannot be more than the total marks.")
+        return self
+
+
+class AttemptCreateRequest(_MarkFields):
+    quiz_id: str = Field(min_length=1)
+    student_id: str = Field(min_length=1)
+
+
+class AttemptUpdateRequest(_MarkFields):
+    pass
 
 
 class Attempt(BaseModel):
@@ -371,6 +425,118 @@ class Attempt(BaseModel):
     student_id: str
     score: float
     max_score: float
+
+
+class MaterialSource(str, Enum):
+    CLASSROOM = "classroom"  # already in a school: chart paper, chalk, scissors, glue
+    HOME_OR_VILLAGE = "home_or_village"  # collected free: bottles, leaves, clay, old newspaper
+    BUY = "buy"  # has to be bought, at low cost
+
+
+class ProjectMaterialDraft(BaseModel):
+    item: str = Field(description="One material, as a short name, in the requested language")
+    quantity: str = Field(description="How much one group needs, e.g. '2 sheets' or '1 plastic bottle'")
+    source: MaterialSource = Field(
+        description="classroom = normally already in a school; home_or_village = students can bring "
+        "it free from home or collect it locally; buy = must be bought. Prefer free materials."
+    )
+    approx_cost_inr: int | None = Field(
+        default=None, description="Only when source is buy: rough cost in rupees for one group"
+    )
+
+
+class ProjectIdeaDraft(BaseModel):
+    grade: int = Field(description="The grade this project is pitched at; one of the requested grades")
+    title: str = Field(description="A short, catchy project title")
+    format: str = Field(
+        description="The kind of project, e.g. Working model, Experiment, Survey, Poster, Field visit, "
+        "Role play, Chart, Booklet"
+    )
+    summary: str = Field(description="Two or three sentences: what students make or find out")
+    learning_goal: str = Field(description="The concept from the topic that this project teaches")
+    group_size: str = Field(description="e.g. 'Groups of 4' or 'Individual'")
+    duration: str = Field(description="How long it takes, e.g. '3 class periods' or '1 week at home'")
+    steps: list[str] = Field(description="4 to 7 short numbered-style steps students follow")
+    materials: list[ProjectMaterialDraft] = Field(description="Everything one group needs, 3 to 10 items")
+    safety_note: str | None = Field(default=None, description="Only if there is a real safety point")
+    assessment: list[str] = Field(description="3 or 4 things the teacher checks when grading the project")
+
+
+class ProjectIdeasDraft(BaseModel):
+    topic_summary: str = Field(description="One or two sentences on what the source topic covers")
+    ideas: list[ProjectIdeaDraft]
+
+
+class ProjectMaterial(ProjectMaterialDraft):
+    pass
+
+
+class ProjectIdea(ProjectIdeaDraft):
+    estimated_cost_inr: int = Field(description="Sum of the bought materials for one group; 0 when free")
+
+
+class MaterialChecklistItem(BaseModel):
+    """One material across all the ideas, so the teacher can collect or buy it once."""
+
+    item: str
+    source: MaterialSource
+    used_by: list[str]  # idea titles
+    quantities: list[str]  # "<idea title>: <quantity>"
+    approx_cost_inr: int | None = None
+
+
+class ProjectIdeasResult(BaseModel):
+    topic: str
+    subject: str
+    language: Language
+    grades: list[int]
+    topic_summary: str
+    ideas: list[ProjectIdea]
+    materials: list[MaterialChecklistItem]
+
+
+class ClassSummary(BaseModel):
+    """Everything the Students, Analytics and At a glance views need, in one request."""
+
+    students: list[Student]
+    quizzes: list[Quiz]
+    attempts: list[Attempt]
+
+
+class ContentKind(str, Enum):
+    HYPERLOCAL = "hyperlocal"
+    KNOWLEDGE_BASE = "knowledge_base"
+    VISUAL_AID = "visual_aid"
+    WORKSHEET = "worksheet"
+    PROJECT = "project"
+    TERM_PLAN = "term_plan"
+    READING_PASSAGE = "reading_passage"
+
+
+class ContentCreateRequest(BaseModel):
+    kind: ContentKind
+    # The generator's own request and result, stored as-is so the page can reopen them exactly.
+    request: dict
+    result: dict
+    # Only for moving items saved in the browser earlier, so they keep their original date.
+    created_at: int | None = Field(default=None, ge=0)
+
+
+class ContentUpdateRequest(BaseModel):
+    result: dict
+
+
+class ContentSummary(BaseModel):
+    id: str
+    kind: ContentKind
+    title: str
+    language: str
+    created_at: int = Field(description="Milliseconds since epoch")
+
+
+class ContentEntry(ContentSummary):
+    request: dict
+    result: dict
 
 
 class DailyNuggetDraft(BaseModel):
@@ -382,3 +548,210 @@ class DailyNuggetResult(BaseModel):
     grade: int
     language: Language
     date: str
+
+
+# --- Term and exam planner -------------------------------------------------------------------
+
+
+class TermChapter(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    title: str = Field(min_length=1, max_length=120)
+    periods: int | None = Field(default=None, ge=1, le=200, description="Periods it needs; empty = share evenly")
+
+
+class TermSubject(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    name: str = Field(min_length=1, max_length=60)
+    grades: list[int] = Field(default_factory=list)
+    periods_per_week: int = Field(ge=1, le=20)
+    chapters: list[TermChapter] = Field(min_length=1, max_length=60)
+
+
+class TermEvent(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    name: str = Field(min_length=1, max_length=80)
+    start: date
+    end: date | None = None
+
+    @model_validator(mode="after")
+    def end_after_start(self):
+        if self.end and self.end < self.start:
+            raise ValueError(f"'{self.name}' ends before it starts.")
+        return self
+
+
+class TermPlanRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    title: str = Field(default="", max_length=120)
+    start_date: date
+    end_date: date
+    # 0 = Monday ... 6 = Sunday. Most schools in India also work on Saturday.
+    school_days: list[int] = Field(default_factory=lambda: [0, 1, 2, 3, 4, 5])
+    holidays: list[TermEvent] = Field(default_factory=list)
+    exams: list[TermEvent] = Field(default_factory=list)
+    revision_days: int = Field(default=3, ge=0, le=15, description="School days kept for revision before each exam")
+    subjects: list[TermSubject] = Field(min_length=1, max_length=20)
+
+    @model_validator(mode="after")
+    def check_dates(self):
+        if self.end_date < self.start_date:
+            raise ValueError("The term ends before it starts.")
+        if (self.end_date - self.start_date).days > 400:
+            raise ValueError("Plan at most one school year at a time.")
+        if not self.school_days or any(d < 0 or d > 6 for d in self.school_days):
+            raise ValueError("Choose at least one school day in the week.")
+        return self
+
+
+class WeekSubjectPlan(BaseModel):
+    subject: str
+    chapters: list[str]
+    revision_for: str | None = None
+
+
+class TermWeek(BaseModel):
+    start: date
+    end: date
+    teaching_days: int
+    events: list[str]
+    subjects: list[WeekSubjectPlan]
+
+
+class ChapterSchedule(BaseModel):
+    title: str
+    periods: float
+    starts: date | None
+    ends: date | None
+
+
+class SubjectSummary(BaseModel):
+    subject: str
+    periods_needed: float
+    periods_available: float
+    fits: bool
+    chapters: list[ChapterSchedule]
+
+
+class TermPlanResult(BaseModel):
+    title: str
+    weeks: list[TermWeek]
+    subjects: list[SubjectSummary]
+    teaching_days: int
+    warnings: list[str]
+
+
+# --- Parent messages ---------------------------------------------------------------------------
+
+
+class ParentMessageRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    student_id: str = Field(min_length=1)
+    language: Language
+    teacher_note: str = Field(default="", max_length=500)
+    teacher_name: str = Field(default="", max_length=80)
+
+
+class ParentMessageDraft(BaseModel):
+    message: str = Field(description="The message to the parents, ready to send")
+
+
+class ParentMessageResult(BaseModel):
+    student_name: str
+    grade: int
+    language: Language
+    message: str
+    marks_used: int = Field(description="How many recorded marks the message is based on")
+
+
+# --- Marking an answer sheet from a photo ------------------------------------------------------
+
+
+class AnswerCheckDraft(BaseModel):
+    number: int = Field(description="The question number from the answer key, starting at 1")
+    student_answer: str = Field(description="What the student wrote, copied as written. Empty if blank.")
+    marks_awarded: float = Field(description="Marks for this answer, from 0 up to the question's marks")
+    feedback: str = Field(description="One short line for the teacher: why marks were given or taken")
+    legible: bool = Field(description="False if the handwriting could not be read with confidence")
+
+
+class AnswerSheetDraft(BaseModel):
+    answers: list[AnswerCheckDraft]
+
+
+class QuestionMark(BaseModel):
+    number: int
+    question: str
+    type: QuestionType
+    max_marks: int
+    correct_answer: str
+    student_answer: str
+    marks_awarded: float
+    feedback: str
+    needs_review: bool
+
+
+class AnswerSheetResult(BaseModel):
+    questions: list[QuestionMark]
+    total: float
+    max_total: int
+    needs_review: int
+
+
+# --- Reading check -----------------------------------------------------------------------------
+
+
+class ReadingPassageRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    grade: int = Field(ge=1, le=8)
+    language: Language
+    topic: str = Field(default="", max_length=120)
+
+
+class ReadingPassageDraft(BaseModel):
+    title: str = Field(description="A short title")
+    text: str = Field(description="The passage, in plain sentences, no title, no questions")
+
+
+class ReadingPassage(BaseModel):
+    title: str
+    text: str
+    grade: int
+    language: Language
+    word_count: int
+
+
+class ReadingTranscript(BaseModel):
+    transcript: str = Field(description="Exactly what the child said, word for word, mistakes included")
+
+
+class ReadingLevel(str, Enum):
+    INDEPENDENT = "independent"  # 95% or more read correctly
+    INSTRUCTIONAL = "instructional"  # 90-94%
+    FRUSTRATION = "frustration"  # under 90%: the passage is too hard for now
+
+
+class WordMiscue(BaseModel):
+    expected: str = Field(description="Word in the passage; empty for an extra word the child added")
+    said: str = Field(description="What the child said instead; empty if the word was skipped")
+    kind: str = Field(description="substituted, skipped or added")
+
+
+class ReadingCheckResult(BaseModel):
+    id: str | None = None
+    student_id: str | None = None
+    passage_title: str
+    transcript: str
+    words_in_passage: int
+    words_correct: int
+    accuracy: float = Field(description="Percent of passage words read correctly")
+    words_correct_per_minute: float
+    duration_seconds: float
+    level: ReadingLevel
+    miscues: list[WordMiscue]
+    created_at: int | None = Field(default=None, description="Milliseconds since epoch")

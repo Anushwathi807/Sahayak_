@@ -2,8 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import { averagePercent, bandFor, distribution } from '../lib/grades'
 
-// Built only from existing endpoints: /students, /quizzes and /students/{id}/attempts.
-// Cached for the session so opening At a glance twice does not refetch every student.
+// One request (/class-summary) returns students, quizzes and every mark; grouping happens here.
+// Cached for the session so opening At a glance twice does not refetch.
 let cache = null // { uid, data }
 const listeners = new Set()
 
@@ -13,12 +13,11 @@ export function invalidateClassProgress() {
 }
 
 async function load(api) {
-  const [students, quizzes] = await Promise.all([api.get('/students'), api.get('/quizzes')])
-  const attemptsByStudent = await Promise.all(
-    students.map((s) => api.get(`/students/${s.id}/attempts`).catch(() => []))
-  )
-  const rows = students.map((student, i) => {
-    const attempts = attemptsByStudent[i]
+  const { students, quizzes, attempts: allAttempts } = await api.get('/class-summary')
+  const attemptsByStudent = {}
+  for (const a of allAttempts) (attemptsByStudent[a.student_id] ??= []).push(a)
+  const rows = students.map((student) => {
+    const attempts = attemptsByStudent[student.id] ?? []
     const average = averagePercent(attempts)
     return { student, attempts, average, band: bandFor(average) }
   })

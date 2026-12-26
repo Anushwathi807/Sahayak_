@@ -41,7 +41,11 @@ export function AuthProvider({ children }) {
       loading,
       api,
       signIn: () => signInWithPopup(auth, googleProvider),
-      signOut: () => signOut(auth),
+      signOut: async () => {
+        // The offline copy of this teacher's data must not stay for the next person on this device.
+        if ('caches' in window) await caches.delete('sahayak-api').catch(() => {})
+        return signOut(auth)
+      },
     }),
     [user, loading, api]
   )

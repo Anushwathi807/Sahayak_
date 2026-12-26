@@ -4,31 +4,33 @@ import PublicMasthead from '../../components/layout/PublicMasthead'
 
 export default function LoginPage() {
   return (
-    <div className="flex min-h-screen flex-col bg-ground">
+    <div className="flex min-h-screen flex-col bg-chrome">
       <PublicMasthead />
-      <main className="flex flex-1 items-start justify-center px-4 py-12 sm:py-20">
-        <section aria-labelledby="login-title" className="w-full max-w-md overflow-hidden rounded-md border border-ink bg-sheet">
-          <div aria-hidden="true" className="bg-masthead h-2" />
-          <div className="flex flex-col gap-5 px-6 py-8 sm:px-8">
-            <div>
-              <h1 id="login-title" className="text-3xl font-bold">
-                Sign in
-              </h1>
-              <p className="mt-2 text-base text-ink-2">
-                Use the Google account you teach with. Your students, quizzes, marks and saved plan stay with this account.
-              </p>
-            </div>
-            <GoogleSignInButton className="w-full" />
-            <dl className="grid grid-cols-[110px_1fr] gap-y-2 border-t border-rule pt-5 text-sm">
-              <dt className="font-semibold">Languages</dt>
-              <dd>हिन्दी · English · मराठी · தமிழ்</dd>
-              <dt className="font-semibold">Grades</dt>
-              <dd>1 to 8, several in one room</dd>
-            </dl>
-            <Link to="/" className="text-sm font-semibold text-entry hover:underline">
-              What is Sahayak?
-            </Link>
+      <main className="flex flex-1 items-start justify-center px-4 pt-8 pb-16 sm:pt-[72px]">
+        <section
+          aria-labelledby="login-title"
+          className="sheet-rise flex w-full max-w-[460px] flex-col gap-5 rounded-md border border-line bg-sheet px-6 py-8 sm:p-10"
+        >
+          <div>
+            <h1 id="login-title" className="font-serif text-[2.125rem] leading-[1.1] font-normal md:text-5xl">
+              Sign in
+            </h1>
+            <p className="mt-2 text-base text-ink-2">
+              Use the Google account you teach with. Your students, quizzes, marks and saved plan stay with this account.
+            </p>
           </div>
+          <div className="min-h-12">
+            <GoogleSignInButton className="w-full" />
+          </div>
+          <dl className="grid grid-cols-[100px_1fr] gap-y-2 border-t border-rule pt-5 text-sm">
+            <dt className="text-ink-2">Languages</dt>
+            <dd>हिन्दी · English · मराठी · தமிழ்</dd>
+            <dt className="text-ink-2">Grades</dt>
+            <dd>1 to 8, several in one room</dd>
+          </dl>
+          <Link to="/" className="text-sm font-semibold text-accent hover:underline">
+            What is Sahayak?
+          </Link>
         </section>
       </main>
     </div>

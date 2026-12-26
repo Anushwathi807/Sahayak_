@@ -12,7 +12,7 @@ export default function GradePicker({ label = 'Grades', value, onChange, multipl
   }
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="mb-1.5 text-sm font-semibold text-ink">{label}</legend>
+      <legend className="mb-1.5 text-sm font-medium text-ink">{label}</legend>
       <div className="flex flex-wrap gap-2">
         {GRADES.map((grade) => {
           const selected = value.includes(grade)
@@ -23,8 +23,8 @@ export default function GradePicker({ label = 'Grades', value, onChange, multipl
               aria-pressed={selected}
               onClick={() => toggle(grade)}
               className={cx(
-                'inline-flex h-10 items-center gap-1.5 rounded-sm border px-3 text-sm font-semibold transition-colors',
-                selected ? 'border-brand bg-brand text-white' : 'border-field bg-sheet text-ink hover:border-ink'
+                'press inline-flex h-[38px] items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition-colors',
+                selected ? 'border-brand bg-brand text-white' : 'border-field bg-sheet text-ink hover:border-[#a9aea6]'
               )}
             >
               {selected && <Icon name="check" size={16} />}
@@ -34,7 +34,7 @@ export default function GradePicker({ label = 'Grades', value, onChange, multipl
         })}
       </div>
       {error && (
-        <p className="flex items-center gap-1.5 text-sm font-medium text-attention">
+        <p className="flex items-center gap-1.5 text-xs font-medium text-attention">
           <Icon name="error" size={16} />
           {error}
         </p>

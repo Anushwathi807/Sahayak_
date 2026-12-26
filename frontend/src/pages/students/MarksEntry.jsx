@@ -1,12 +1,15 @@
-import { useMemo, useState } from 'react'
+import { Fragment, useMemo, useState } from 'react'
 import { BandChip } from '../../components/ui/Band'
 import Button from '../../components/ui/Button'
+import ConfirmBar from '../../components/ui/ConfirmBar'
 import { EmptyState, Notice } from '../../components/ui/Feedback'
 import { Field, Input, Select } from '../../components/ui/Field'
 import Sheet from '../../components/ui/Sheet'
 import { useAuth } from '../../contexts/AuthContext'
 import { invalidateClassProgress } from '../../hooks/useClassProgress'
 import { bandFor, percentOf } from '../../lib/grades'
+import { MarkActions, MarkInput } from './MarkControls'
+import { useMarkEditing } from './useMarkEditing'
 
 export default function MarksEntry({ rows, quizzes }) {
   const { api } = useAuth()
@@ -16,6 +19,7 @@ export default function MarksEntry({ rows, quizzes }) {
   const [saving, setSaving] = useState(false)
   const [result, setResult] = useState(null) // { saved, failed }
   const [error, setError] = useState('')
+  const editor = useMarkEditing()
 
   const quiz = quizzes.find((q) => q.id === quizId)
   const students = useMemo(
@@ -70,6 +74,8 @@ export default function MarksEntry({ rows, quizzes }) {
                   onChange={(e) => {
                     setQuizId(e.target.value)
                     setMarks({})
+                    editor.cancel()
+                    editor.cancelRemove()
                     setResult(null)
                     setError('')
                   }}
@@ -98,42 +104,63 @@ export default function MarksEntry({ rows, quizzes }) {
             <div className="overflow-x-auto">
               <table className="w-full sm:min-w-[480px] border-collapse text-left">
                 <thead>
-                  <tr className="border-b border-ink font-display text-xs font-semibold tracking-wide uppercase">
+                  <tr className="border-b border-line text-xs font-medium text-ink-2">
                     <th className="py-2 pr-3">Student</th>
                     <th className="w-40 py-2 pr-3">Marks out of {outOf || '?'}</th>
-                    <th className="py-2">Band</th>
+                    <th className="py-2 pr-3">Band</th>
+                    <th className="w-px py-2" aria-label="Actions" />
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="rows-hover">
                   {students.map((r) => {
                     const recorded = recordedFor(r)
                     const typed = marks[r.student.id]
                     const previewBand =
                       typed !== undefined && typed !== '' && Number(outOf) > 0 ? bandFor(percentOf(Number(typed), Number(outOf))) : null
+                    const isEditing = recorded && editor.editing?.id === recorded.id
                     return (
-                      <tr key={r.student.id} className="border-b border-rule">
-                        <td className="py-2.5 pr-3 font-medium">{r.student.name}</td>
-                        <td className="py-2.5 pr-3">
-                          {recorded ? (
-                            <span className="text-sm text-ink-2">
-                              Recorded: <span className="font-semibold tabular-nums text-entry">{recorded.score} / {recorded.max_score}</span>
-                            </span>
-                          ) : (
-                            <Input
-                              type="number"
-                              min={0}
-                              max={outOf}
-                              aria-label={`Marks for ${r.student.name}`}
-                              value={typed ?? ''}
-                              onChange={(e) => setMarks({ ...marks, [r.student.id]: e.target.value })}
-                              className="h-9 tabular-nums"
-                            />
-                          )}
-                        </td>
-                        <td className="py-2.5">
-                          {recorded ? <BandChip band={bandFor(percentOf(recorded.score, recorded.max_score))} /> : previewBand && <BandChip band={previewBand} />}
-                        </td>
-                      </tr>
+                      <Fragment key={r.student.id}>
+                        <tr className={`border-b border-rule ${isEditing ? 'bg-brand-tint' : ''}`}>
+                          <td className="py-2.5 pr-3 font-medium">{r.student.name}</td>
+                          <td className="py-2.5 pr-3">
+                            {isEditing ? (
+                              <MarkInput marks={editor} studentName={r.student.name} />
+                            ) : recorded ? (
+                              <span className="text-sm text-ink-2">
+                                Recorded: <span className="font-semibold tabular-nums text-entry">{recorded.score} / {recorded.max_score}</span>
+                              </span>
+                            ) : (
+                              <Input
+                                type="number"
+                                min={0}
+                                max={outOf}
+                                aria-label={`Marks for ${r.student.name}`}
+                                value={typed ?? ''}
+                                onChange={(e) => setMarks({ ...marks, [r.student.id]: e.target.value })}
+                                className="h-9 tabular-nums"
+                              />
+                            )}
+                          </td>
+                          <td className="py-2.5 pr-3">
+                            {recorded ? <BandChip band={bandFor(percentOf(recorded.score, recorded.max_score))} /> : previewBand && <BandChip band={previewBand} />}
+                          </td>
+                          <td className="py-2.5 text-right whitespace-nowrap">
+                            {recorded && <MarkActions marks={editor} attempt={recorded} studentName={r.student.name} />}
+                          </td>
+                        </tr>
+                        {recorded && editor.confirmingId === recorded.id && (
+                          <tr className="border-b border-rule">
+                            <td colSpan={4} className="py-2">
+                              <ConfirmBar
+                                message={`Remove ${r.student.name}'s mark for ${quiz.title}? You can then enter it again.`}
+                                confirmLabel="Yes, remove"
+                                onConfirm={() => editor.remove(recorded)}
+                                onCancel={editor.cancelRemove}
+                              />
+                            </td>
+                          </tr>
+                        )}
+                      </Fragment>
                     )
                   })}
                 </tbody>
@@ -142,6 +169,7 @@ export default function MarksEntry({ rows, quizzes }) {
           )}
 
           {error && <Notice tone="error">{error}</Notice>}
+          {editor.error && <Notice tone="error">{editor.error}</Notice>}
           {result && result.saved > 0 && (
             <Notice tone="success">
               Saved marks for {result.saved} {result.saved === 1 ? 'student' : 'students'}. At a glance and Analytics are updated.

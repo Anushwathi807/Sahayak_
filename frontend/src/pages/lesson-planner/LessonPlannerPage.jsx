@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { Notice, SkeletonRows } from '../../components/ui/Feedback'
 import PageHeader from '../../components/ui/PageHeader'
+import Reveal from '../../components/ui/Reveal'
 import StepTracker from '../../components/ui/StepTracker'
 import { useAuth } from '../../contexts/AuthContext'
 import { useTeacher } from '../../contexts/TeacherContext'
@@ -74,6 +75,7 @@ export default function LessonPlannerPage() {
     <>
       <PageHeader
         title="Lesson planner"
+        icon="calendar_view_week"
         description="Plan a multi-grade week. Sahayak rotates teaching, worksheets, group work and peer reading fairly across grades."
       />
       {notice && step === 'week' && <Notice className="mb-6">{notice}</Notice>}
@@ -87,6 +89,7 @@ export default function LessonPlannerPage() {
             completed={shownPlan ? ['week', 'plan'] : []}
             onSelect={(id) => (id === 'plan' && !shownPlan ? null : setStep(id))}
           />
+          <Reveal>
           {step === 'week' && (
             <WeekBuilder
               week={week}
@@ -110,6 +113,7 @@ export default function LessonPlannerPage() {
               }}
             />
           )}
+          </Reveal>
         </>
       )}
     </>

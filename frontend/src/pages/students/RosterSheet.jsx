@@ -1,8 +1,10 @@
 import { Fragment, useState } from 'react'
 import { BandChip } from '../../components/ui/Band'
 import Button from '../../components/ui/Button'
+import ConfirmBar from '../../components/ui/ConfirmBar'
 import { EmptyState, Notice } from '../../components/ui/Feedback'
 import { Field, Input, Select } from '../../components/ui/Field'
+import IconButton from '../../components/ui/IconButton'
 import Sheet from '../../components/ui/Sheet'
 import { useAuth } from '../../contexts/AuthContext'
 import { invalidateClassProgress } from '../../hooks/useClassProgress'
@@ -18,6 +20,55 @@ export default function RosterSheet({ rows, quizzes }) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [openId, setOpenId] = useState(null)
+  const [editing, setEditing] = useState(null) // { id, name, grade }
+  const [savingEdit, setSavingEdit] = useState(false)
+  const [listError, setListError] = useState('')
+  const [confirmingId, setConfirmingId] = useState(null)
+
+  const startEdit = (student) => {
+    setListError('')
+    setOpenId(null)
+    setConfirmingId(null)
+    setEditing({ id: student.id, name: student.name, grade: student.grade })
+  }
+
+  const saveEdit = async () => {
+    if (!editing.name.trim()) {
+      setListError("Enter the student's name.")
+      return
+    }
+    setSavingEdit(true)
+    setListError('')
+    try {
+      await api.patch(`/students/${editing.id}`, { name: editing.name.trim(), grade: Number(editing.grade) })
+      setEditing(null)
+      invalidateClassProgress()
+    } catch (err) {
+      setListError(err.message)
+    } finally {
+      setSavingEdit(false)
+    }
+  }
+
+  const remove = async (student) => {
+    setListError('')
+    try {
+      await api.del(`/students/${student.id}`)
+      setConfirmingId(null)
+      if (openId === student.id) setOpenId(null)
+      invalidateClassProgress()
+    } catch (err) {
+      setListError(err.message)
+    }
+  }
+
+  const onEditKey = (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      saveEdit()
+    }
+    if (e.key === 'Escape') setEditing(null)
+  }
 
   const add = async (e) => {
     e.preventDefault()
@@ -87,29 +138,62 @@ export default function RosterSheet({ rows, quizzes }) {
               </div>
             </label>
           </div>
+          {listError && <Notice tone="error" className="mt-3">{listError}</Notice>}
           <table className="mt-3 w-full border-collapse text-left">
             <thead>
-              <tr className="border-b border-ink font-display text-xs font-semibold tracking-wide uppercase">
+              <tr className="border-b border-line text-xs font-medium text-ink-2">
                 <th className="py-2 pr-3">Name</th>
-                <th className="py-2 pr-3">Grade</th>
+                <th className="py-2 pr-3 text-right">Grade</th>
                 <th className="py-2 pr-3 text-right max-sm:hidden">Average</th>
                 <th className="py-2 pr-3">Band</th>
-                <th className="py-2" aria-label="Actions" />
+                <th className="w-px py-2" aria-label="Actions" />
               </tr>
             </thead>
-            <tbody>
+            <tbody className="rows-hover">
               {shown.map((row) => {
                 const { student, average, band } = row
                 const open = openId === student.id
+                const isEditing = editing?.id === student.id
                 const low = average != null && Math.round(average) < ATTENTION_BELOW
                 return (
                   <Fragment key={student.id}>
                     <tr className={`border-b border-rule ${open ? 'bg-brand-tint' : ''}`}>
-                      <td className="py-2.5 pr-3 font-medium">{student.name}</td>
-                      <td className="py-2.5 pr-3 tabular-nums">{student.grade}</td>
+                      <td className="py-2.5 pr-3 font-medium">
+                        {isEditing ? (
+                          <Input
+                            autoFocus
+                            aria-label="Student name"
+                            value={editing.name}
+                            onChange={(e) => setEditing({ ...editing, name: e.target.value })}
+                            onKeyDown={onEditKey}
+                            className="h-9"
+                          />
+                        ) : (
+                          student.name
+                        )}
+                      </td>
+                      <td className="py-2.5 pr-3 text-right tabular-nums">
+                        {isEditing ? (
+                          <Select
+                            aria-label="Grade"
+                            value={editing.grade}
+                            onChange={(e) => setEditing({ ...editing, grade: e.target.value })}
+                            onKeyDown={onEditKey}
+                            className="h-9 w-20"
+                          >
+                            {GRADES.map((g) => (
+                              <option key={g} value={g}>
+                                {g}
+                              </option>
+                            ))}
+                          </Select>
+                        ) : (
+                          student.grade
+                        )}
+                      </td>
                       <td
                         className={`py-2.5 pr-3 text-right font-semibold tabular-nums max-sm:hidden ${
-                          low ? 'text-attention underline decoration-2 underline-offset-4' : 'text-entry'
+                          low ? 'text-attention underline decoration-2 underline-offset-4' : 'text-ink'
                         }`}
                       >
                         {average == null ? '' : `${Math.round(average)}%`}
@@ -117,12 +201,61 @@ export default function RosterSheet({ rows, quizzes }) {
                       <td className="py-2.5 pr-3">
                         <BandChip band={band} />
                       </td>
-                      <td className="py-2.5 text-right">
-                        <Button variant="quiet" size="sm" aria-expanded={open} onClick={() => setOpenId(open ? null : student.id)}>
-                          {open ? 'Hide' : 'Marks'}
-                        </Button>
+                      <td className="py-2.5 text-right whitespace-nowrap">
+                        {isEditing ? (
+                          <span className="inline-flex items-center justify-end gap-1">
+                            <Button size="sm" icon="check" onClick={saveEdit} loading={savingEdit} loadingLabel="Saving">
+                              Save
+                            </Button>
+                            <IconButton icon="close" label="Cancel" onClick={() => setEditing(null)} disabled={savingEdit} />
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center justify-end gap-1">
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              icon={open ? 'expand_less' : 'expand_more'}
+                              aria-expanded={open}
+                              aria-label={`${open ? 'Hide' : 'Show'} marks for ${student.name}`}
+                              onClick={() => {
+                                setConfirmingId(null)
+                                setOpenId(open ? null : student.id)
+                              }}
+                              // Phones show only the arrow, so edit and delete stay on screen.
+                              className="mr-1 max-sm:w-9 max-sm:border-transparent max-sm:bg-transparent max-sm:px-0"
+                            >
+                              <span className="max-sm:sr-only">Marks</span>
+                            </Button>
+                            <IconButton icon="edit" label={`Edit ${student.name}`} onClick={() => startEdit(student)} />
+                            <IconButton
+                              icon="delete"
+                              tone="danger"
+                              label={`Delete ${student.name}`}
+                              onClick={() => {
+                                setListError('')
+                                setOpenId(null)
+                                setConfirmingId(student.id)
+                              }}
+                            />
+                          </span>
+                        )}
                       </td>
                     </tr>
+                    {confirmingId === student.id && (
+                      <tr className="border-b border-rule">
+                        <td colSpan={5} className="py-2">
+                          <ConfirmBar
+                            message={
+                              row.attempts.length
+                                ? `Delete ${student.name}? Their ${row.attempts.length} ${row.attempts.length === 1 ? 'mark' : 'marks'} will be removed too.`
+                                : `Delete ${student.name}?`
+                            }
+                            onConfirm={() => remove(student)}
+                            onCancel={() => setConfirmingId(null)}
+                          />
+                        </td>
+                      </tr>
+                    )}
                     {open && (
                       <tr className="border-b border-rule">
                         <td colSpan={5} className="py-2">

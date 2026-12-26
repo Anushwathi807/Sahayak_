@@ -42,7 +42,7 @@ export default function QuestionMixStep({ form, update, onBack, onGenerate, gene
         <div className="overflow-x-auto">
           <table className="w-full min-w-[560px] border-collapse text-left">
             <thead>
-              <tr className="border-b border-ink font-display text-xs font-semibold tracking-wide uppercase">
+              <tr className="border-b border-line text-xs font-medium text-ink-2">
                 <th className="py-2 pr-3">Question type</th>
                 <th className="w-28 py-2 pr-3">Marks each</th>
                 <th className="w-28 py-2 pr-3">How many</th>

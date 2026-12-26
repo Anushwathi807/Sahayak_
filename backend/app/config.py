@@ -19,3 +19,25 @@ CLOUDFLARE_IMAGE_MODEL = os.getenv("CLOUDFLARE_IMAGE_MODEL", "@cf/black-forest-l
 # Backup for illustrations once Cloudflare's daily allowance is used up (secret key from enter.pollinations.ai).
 POLLINATIONS_API_KEY = os.getenv("POLLINATIONS_API_KEY", "")
 POLLINATIONS_IMAGE_MODEL = os.getenv("POLLINATIONS_IMAGE_MODEL", "zimage")
+
+# Frontend addresses allowed to call the API, comma-separated (add your deployed site here).
+# 5173 is the React frontend (frontend/), 5500 the HTML/CSS/JS frontend (frontend-html/).
+ALLOWED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173,http://localhost:5500").split(",")
+    if origin.strip()
+]
+
+# Email the developer when an API key above runs out of quota or is rejected (see app/alerts.py).
+# For Gmail, SMTP_PASSWORD must be an App Password (Google Account > Security > App passwords),
+# not the normal account password.
+ALERT_EMAIL_TO = os.getenv("ALERT_EMAIL_TO", "")
+SMTP_HOST = os.getenv("SMTP_HOST", "smtp.gmail.com")
+SMTP_PORT = int(os.getenv("SMTP_PORT", "465"))
+SMTP_USER = os.getenv("SMTP_USER", "")
+SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")
+# Repeat alerts for the same provider and problem are held back for this long. 0 = email every failure.
+ALERT_COOLDOWN_MINUTES = int(os.getenv("ALERT_COOLDOWN_MINUTES", "60"))
+
+# Reuse a finished result when the same request comes again, for this many days (0 = never reuse).
+CACHE_TTL_DAYS = int(os.getenv("CACHE_TTL_DAYS", "30"))

@@ -58,8 +58,8 @@ export default function WeekBuilder({ week, setWeek, language, setLanguage, defa
                 aria-selected={d === day}
                 onClick={() => setDay(d)}
                 className={cx(
-                  'flex h-10 items-center gap-2 rounded-sm border px-4 text-sm font-semibold',
-                  d === day ? 'border-ink bg-ink text-white' : 'border-field bg-sheet text-ink hover:border-ink'
+                  'press flex h-[38px] items-center gap-2 rounded-full border px-3.5 text-sm font-medium transition-colors',
+                  d === day ? 'border-brand bg-brand text-white' : 'border-field bg-sheet text-ink hover:border-[#a9aea6]'
                 )}
               >
                 {d}
@@ -92,7 +92,7 @@ export default function WeekBuilder({ week, setWeek, language, setLanguage, defa
           </ul>
         )}
 
-        <div className="border-t border-ink pt-5">
+        <div className="border-t border-line pt-5">
         <form onSubmit={addSubject} className="flex max-w-2xl flex-col gap-5">
           <p className="font-display text-base font-semibold">Add a subject to {day}</p>
           <Field label="Subject" error={errors.subject}>
@@ -118,7 +118,7 @@ export default function WeekBuilder({ week, setWeek, language, setLanguage, defa
           <div className="overflow-x-auto">
             <table className="w-full min-w-[560px] border-collapse text-left">
               <thead>
-                <tr className="border-b border-ink font-display text-xs font-semibold tracking-wide uppercase">
+                <tr className="border-b border-line text-xs font-medium text-ink-2">
                   <th className="py-2 pr-3">Day</th>
                   <th className="py-2 pr-3">Subject</th>
                   <th className="py-2 pr-3">Topics</th>

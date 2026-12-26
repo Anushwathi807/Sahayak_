@@ -3,27 +3,27 @@ import { cx } from '../../lib/cx'
 import Icon from './Icon'
 
 const CONTROL =
-  'w-full rounded-sm border bg-sheet px-3 text-base text-ink transition-colors focus:border-brand-2 disabled:bg-ground disabled:text-ink-3'
+  'w-full rounded-sm border bg-sheet px-3 text-base text-ink transition-[border-color,box-shadow] duration-150 hover:border-[#b9beb6] focus:border-accent focus:shadow-[0_0_0_3px_rgba(27,110,102,0.25)] focus:outline-none disabled:bg-surface-2 disabled:text-ink-2'
 
 export function Field({ label, hint, error, children, className }) {
   const id = useId()
   const hintId = hint ? `${id}-hint` : undefined
   const errorId = error ? `${id}-error` : undefined
   return (
-    <div className={cx('flex flex-col gap-1.5', className)}>
+    <div className={cx('flex flex-col gap-2', className)}>
       {label && (
-        <label htmlFor={id} className="text-sm font-semibold text-ink">
+        <label htmlFor={id} className="text-sm font-medium text-ink">
           {label}
         </label>
       )}
       {children({ id, describedBy: [hintId, errorId].filter(Boolean).join(' ') || undefined, invalid: !!error })}
       {hint && !error && (
-        <p id={hintId} className="text-sm text-ink-2">
+        <p id={hintId} className="text-xs text-ink-2">
           {hint}
         </p>
       )}
       {error && (
-        <p id={errorId} className="flex items-center gap-1.5 text-sm font-medium text-attention">
+        <p id={errorId} className="flex items-center gap-1.5 text-xs font-medium text-attention">
           <Icon name="error" size={16} />
           {error}
         </p>
@@ -32,11 +32,14 @@ export function Field({ label, hint, error, children, className }) {
   )
 }
 
+// A page may size a control itself (e.g. "h-9" in a table row); otherwise it is 42px tall.
+const height = (className) => (/(^|\s)h-/.test(className || '') ? null : 'h-[42px]')
+
 export function Input({ invalid, className, ...props }) {
   return (
     <input
       aria-invalid={invalid || undefined}
-      className={cx(CONTROL, 'h-11', invalid ? 'border-attention' : 'border-field', className)}
+      className={cx(CONTROL, height(className), invalid ? 'border-attention' : 'border-field', className)}
       {...props}
     />
   )
@@ -47,7 +50,7 @@ export function TextArea({ invalid, className, rows = 4, ...props }) {
     <textarea
       rows={rows}
       aria-invalid={invalid || undefined}
-      className={cx(CONTROL, 'resize-y py-2.5 leading-relaxed', invalid ? 'border-attention' : 'border-field', className)}
+      className={cx(CONTROL, 'resize-y py-2.5 leading-[1.6]', invalid ? 'border-attention' : 'border-field', className)}
       {...props}
     />
   )
@@ -58,7 +61,7 @@ export function Select({ invalid, className, children, ...props }) {
     <div className="relative">
       <select
         aria-invalid={invalid || undefined}
-        className={cx(CONTROL, 'h-11 appearance-none pr-9', invalid ? 'border-attention' : 'border-field', className)}
+        className={cx(CONTROL, height(className), 'appearance-none pr-9', invalid ? 'border-attention' : 'border-field', className)}
         {...props}
       >
         {children}

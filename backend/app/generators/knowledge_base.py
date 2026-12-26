@@ -19,8 +19,11 @@ Rules:
   don't actually relate to the question, ignore them and answer from general knowledge instead."""
 
 
-def generate_knowledge_base_answer(text: str, language: Language) -> KnowledgeBaseResult:
-    excerpts = search_curriculum(text)
+def generate_knowledge_base_answer(
+    text: str, language: Language, *, teacher_uid: str
+) -> KnowledgeBaseResult:
+    # Only this teacher's own saved textbook pages are used for grounding.
+    excerpts = search_curriculum(text, teacher_uid=teacher_uid)
     grounding = (
         "\n\nRelevant textbook excerpts:\n" + "\n---\n".join(excerpts) if excerpts else ""
     )

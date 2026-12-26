@@ -10,7 +10,8 @@ export class ApiError extends Error {
 function detailText(payload) {
   const detail = payload?.detail
   if (typeof detail === 'string') return detail
-  if (Array.isArray(detail) && detail[0]?.msg) return detail[0].msg
+  // Pydantic prefixes custom validator messages with "Value error, ".
+  if (Array.isArray(detail) && detail[0]?.msg) return detail[0].msg.replace(/^Value error, /, '')
   return null
 }
 
@@ -30,18 +31,27 @@ async function toError(res) {
 }
 
 const UNREACHABLE = 'The Sahayak server is not reachable. Check that the backend is running, then try again.'
+const OFFLINE = 'You are offline. Saved items you opened before still work; making something new needs the internet.'
+
+export const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false
 
 export function createApi(getToken) {
   async function send(path, init = {}) {
-    const token = await getToken()
+    let token = null
+    try {
+      token = await getToken()
+    } catch (err) {
+      // Offline with an expired sign-in: saved answers can still come from the offline copy.
+      if (!isOffline() || (init.method && init.method !== 'GET')) throw err
+    }
     let res
     try {
       res = await fetch(`${API_BASE}${path}`, {
         ...init,
-        headers: { ...(init.headers || {}), Authorization: `Bearer ${token}` },
+        headers: { ...(init.headers || {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       })
     } catch {
-      throw new ApiError(UNREACHABLE, 0)
+      throw new ApiError(isOffline() ? OFFLINE : UNREACHABLE, 0)
     }
     if (!res.ok) throw await toError(res)
     return res
@@ -58,6 +68,26 @@ export function createApi(getToken) {
         body: JSON.stringify(body),
       })
       return res.json()
+    },
+    async patch(path, body) {
+      const res = await send(path, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+      return res.json()
+    },
+    async put(path, body) {
+      const res = await send(path, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+      return res.json()
+    },
+    // DELETE endpoints answer 204 with no body.
+    async del(path) {
+      await send(path, { method: 'DELETE' })
     },
     async upload(path, formData) {
       return (await send(path, { method: 'POST', body: formData })).json()

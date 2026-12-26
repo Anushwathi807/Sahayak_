@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ButtonLink } from '../../components/ui/Button'
 import { EmptyState, Notice, Working } from '../../components/ui/Feedback'
 import PageHeader from '../../components/ui/PageHeader'
+import Reveal from '../../components/ui/Reveal'
 import Sheet from '../../components/ui/Sheet'
 import { useAuth } from '../../contexts/AuthContext'
 import { useContent } from '../../contexts/ContentContext'
@@ -33,7 +34,7 @@ function Paragraphs({ text }) {
 
 export default function ContentPage() {
   const { api } = useAuth()
-  const { current, reviseCurrent } = useContent()
+  const { current, reviseCurrent, restoring, saveError } = useContent()
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -42,7 +43,16 @@ export default function ContentPage() {
 
   useEffect(() => () => stopReading(), [])
 
-  if (!current || current.kind === 'visual_aid') {
+  if (!current && restoring) {
+    return (
+      <>
+        <PageHeader title="Reopening" />
+        <Working>Reopening what you had open</Working>
+      </>
+    )
+  }
+
+  if (!current || !['hyperlocal', 'knowledge_base'].includes(current.kind)) {
     return (
       <>
         <PageHeader title="Nothing open" />
@@ -158,6 +168,7 @@ export default function ContentPage() {
     <>
       <PageHeader
         title={isStory ? result.title : request.text}
+        icon="auto_stories"
         description={isStory ? `Story in ${result.language}, from your request: "${request.text}"` : `Explanation in ${result.language}`}
         actions={<ButtonLink to="/home" variant="secondary" icon="add">Ask something else</ButtonLink>}
       />
@@ -176,9 +187,11 @@ export default function ContentPage() {
       <div className="mb-6 flex flex-col gap-3 empty:hidden print:hidden">
         {busy && <Working>{BUSY_LABELS[busy]}. This usually takes 5 to 15 seconds.</Working>}
         {error && <Notice tone="error">{error}</Notice>}
+        {saveError && <Notice tone="error">{saveError}</Notice>}
         {notice && !busy && !error && <Notice tone="success">{notice}</Notice>}
       </div>
-      <Sheet className={busy ? 'opacity-60' : undefined} bodyClassName="px-6 py-8 sm:px-10">
+      <Reveal>
+        <Sheet className={busy ? 'opacity-60' : undefined} bodyClassName="px-6 py-8 sm:px-10">
         <article className="flex max-w-[68ch] flex-col gap-5 text-lg leading-relaxed text-ink">
           {isStory ? (
             <Paragraphs text={result.content} />
@@ -197,7 +210,8 @@ export default function ContentPage() {
             </>
           )}
         </article>
-      </Sheet>
+        </Sheet>
+      </Reveal>
     </>
   )
 }

@@ -3,21 +3,22 @@ import { cx } from '../../lib/cx'
 import Icon from './Icon'
 
 const BASE =
-  'inline-flex items-center justify-center gap-2 rounded-sm font-semibold whitespace-nowrap select-none transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50'
+  'press inline-flex items-center justify-center gap-2 rounded-full font-medium whitespace-nowrap select-none transition-[background-color,border-color,color,transform] duration-150 disabled:cursor-not-allowed disabled:opacity-50'
 
 const SIZES = {
-  sm: 'h-9 px-3.5 text-sm',
-  md: 'h-11 px-5 text-base',
-  lg: 'h-12 px-6 text-lg',
+  sm: 'h-[34px] px-3.5 text-sm gap-1.5',
+  md: 'h-10 px-[18px] text-base',
+  lg: 'h-12 px-6 text-base',
 }
 
 const VARIANTS = {
   primary: 'bg-brand text-white hover:bg-brand-deep',
-  secondary: 'border border-ink bg-sheet text-ink hover:bg-ground',
-  danger: 'border border-attention bg-sheet text-attention hover:bg-attention-tint',
-  onBrand: 'bg-sheet text-brand hover:bg-brand-tint',
-  outlineOnBrand: 'border border-white text-white hover:bg-brand-deep',
-  quiet: 'text-entry underline-offset-4 hover:underline',
+  secondary: 'border border-field bg-sheet text-ink hover:border-[#b9beb6] hover:bg-surface-2',
+  danger: 'border border-[#e3b7b1] bg-sheet text-attention hover:border-attention hover:bg-attention-tint hover:text-attention-ink',
+  // Kept for the public pages: on the light top bar these read as primary and secondary.
+  onBrand: 'bg-brand text-white hover:bg-brand-deep',
+  outlineOnBrand: 'border border-field bg-sheet text-ink hover:border-[#b9beb6] hover:bg-surface-2',
+  quiet: 'font-semibold text-accent hover:text-accent-deep hover:underline underline-offset-4',
 }
 
 export function buttonClass({ variant = 'primary', size = 'md', className } = {}) {

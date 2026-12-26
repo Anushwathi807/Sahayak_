@@ -6,6 +6,7 @@ from datetime import datetime, timedelta, timezone
 import httpx
 from PIL import Image, UnidentifiedImageError
 
+from app.alerts import INVALID_KEY, QUOTA, report_key_problem
 from app.config import (
     CLOUDFLARE_ACCOUNT_ID,
     CLOUDFLARE_API_TOKEN,
@@ -68,8 +69,11 @@ def _from_cloudflare(prompt: str) -> bytes:
     except httpx.HTTPError as exc:
         raise ImageUnavailableError("The picture service did not respond. Try again in a moment.") from exc
 
+    if response.status_code in (401, 403):
+        report_key_problem("Cloudflare", INVALID_KEY, f"HTTP {response.status_code}: {response.text[:500]}")
     if response.status_code == 429:
         _cloudflare_spent_until = _next_utc_midnight()
+        report_key_problem("Cloudflare", QUOTA, f"HTTP 429: {response.text[:500]}")
         raise _AllowanceSpent("Today's free picture allowance is used up. It resets at 5:30 am.")
     try:
         data = response.json()
@@ -97,7 +101,10 @@ def _from_pollinations(prompt: str) -> bytes:
     except httpx.HTTPError as exc:
         raise ImageUnavailableError("The backup picture service did not respond. Try again in a moment.") from exc
 
+    if response.status_code in (401, 403):
+        report_key_problem("Pollinations", INVALID_KEY, f"HTTP {response.status_code}: {response.text[:500]}")
     if response.status_code == 402:
+        report_key_problem("Pollinations", QUOTA, f"HTTP 402: {response.text[:500]}")
         raise _AllowanceSpent("The backup picture service has no credit left.")
     if response.status_code != 200 or not response.headers.get("content-type", "").startswith("image/"):
         raise ImageUnavailableError("The backup picture service could not draw this one. Try again in a moment.")

@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react'
 import { BandChip, BandStrip } from '../../components/ui/Band'
 import Button, { ButtonLink } from '../../components/ui/Button'
+import CountUp from '../../components/ui/CountUp'
 import { EmptyState, Notice, SkeletonRows } from '../../components/ui/Feedback'
 import { Field, Select } from '../../components/ui/Field'
 import PageHeader from '../../components/ui/PageHeader'
+import Reveal from '../../components/ui/Reveal'
 import Sheet from '../../components/ui/Sheet'
 import SubjectInk from '../../components/ui/SubjectInk'
 import { sortWeakestFirst, useClassProgress } from '../../hooks/useClassProgress'
@@ -36,7 +38,7 @@ function QuizTable({ rows, quizzes }) {
     <div className="overflow-x-auto">
       <table className="w-full sm:min-w-[560px] border-collapse text-left">
         <thead>
-          <tr className="border-b border-ink font-display text-xs font-semibold tracking-wide uppercase">
+          <tr className="border-b border-line text-xs font-medium text-ink-2">
             <th className="py-2 pr-3">Quiz</th>
             <th className="py-2 pr-3 max-sm:hidden">Subject</th>
             <th className="py-2 pr-3 max-sm:hidden">Grade</th>
@@ -45,7 +47,7 @@ function QuizTable({ rows, quizzes }) {
             <th className="py-2">Band</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody className="rows-hover">
           {summary.map(({ quiz, marked, average, band }) => (
             <tr key={quiz.id} className="border-b border-rule">
               <td className="py-2.5 pr-3 font-medium">{quiz.title}</td>
@@ -54,7 +56,7 @@ function QuizTable({ rows, quizzes }) {
               </td>
               <td className="py-2.5 pr-3 tabular-nums max-sm:hidden">{quiz.grade}</td>
               <td className="py-2.5 pr-3 text-right tabular-nums max-sm:hidden">{marked}</td>
-              <td className="py-2.5 pr-3 text-right font-semibold tabular-nums text-entry">{Math.round(average)}%</td>
+              <td className="py-2.5 pr-3 text-right font-semibold tabular-nums text-ink">{Math.round(average)}%</td>
               <td className="py-2.5">
                 <BandChip band={band} />
               </td>
@@ -93,6 +95,7 @@ export default function AnalyticsPage() {
     <>
       <PageHeader
         title="Analytics"
+        icon="monitoring"
         description="How each student is doing, from the marks you entered. Every score is placed in its CBSE grade band."
         actions={
           <Button variant="secondary" size="sm" icon="refresh" onClick={progress.refresh} loading={progress.status === 'loading' && !!data} loadingLabel="Refreshing">
@@ -141,7 +144,8 @@ export default function AnalyticsPage() {
             </div>
           </div>
 
-          <Sheet title="Grade bands">
+          <Reveal>
+            <Sheet title="Grade bands">
             {assessed.length === 0 ? (
               <EmptyState title="No marks yet" action={<ButtonLink to="/students" size="sm">Enter marks</ButtonLink>}>
                 Enter quiz marks and each student lands in a band from A1 to E.
@@ -150,7 +154,9 @@ export default function AnalyticsPage() {
               <div className="flex flex-col gap-4">
                 <p className="text-base">
                   {assessed.length} of {rows.length} students have marks. Class average{' '}
-                  <span className="font-semibold tabular-nums text-entry">{Math.round(classAverage)}%</span>{' '}
+                  <span className="font-semibold tabular-nums text-ink">
+                    <CountUp value={Math.round(classAverage)} />%
+                  </span>{' '}
                   <BandChip band={bandFor(classAverage)} className="ml-1 align-middle" />
                 </p>
                 <BandStrip counts={counts} total={assessed.length} tall />
@@ -163,13 +169,15 @@ export default function AnalyticsPage() {
                 )}
               </div>
             )}
-          </Sheet>
+            </Sheet>
+          </Reveal>
 
-          <Sheet title="Students" bodyClassName="p-0">
+          <Reveal delay={90}>
+            <Sheet title="Students" bodyClassName="py-2">
             <div className="overflow-x-auto">
               <table className="w-full sm:min-w-[680px] border-collapse text-left">
                 <thead>
-                  <tr className="border-b border-ink font-display text-xs font-semibold tracking-wide uppercase">
+                  <tr className="border-b border-line text-xs font-medium text-ink-2">
                     <th className="px-5 py-2">Student</th>
                     <th className="py-2 pr-3 max-sm:hidden">Grade</th>
                     <th className="py-2 pr-3 text-right">Average</th>
@@ -177,14 +185,14 @@ export default function AnalyticsPage() {
                     <th className="py-2 pr-5 max-sm:hidden">Each quiz</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="rows-hover">
                   {rows.map(({ student, attempts, average, band }) => {
                     const low = average != null && Math.round(average) < ATTENTION_BELOW
                     return (
                       <tr key={student.id} className="border-b border-rule last:border-b-0">
                         <td className="px-5 py-2.5 font-medium">{student.name}</td>
                         <td className="py-2.5 pr-3 tabular-nums max-sm:hidden">{student.grade}</td>
-                        <td className={`py-2.5 pr-3 text-right font-semibold tabular-nums ${low ? 'text-attention underline decoration-2 underline-offset-4' : 'text-entry'}`}>
+                        <td className={`py-2.5 pr-3 text-right font-semibold tabular-nums ${low ? 'text-attention underline decoration-2 underline-offset-4' : 'text-ink'}`}>
                           {average == null ? '' : `${Math.round(average)}%`}
                         </td>
                         <td className="py-2.5 pr-3">
@@ -207,11 +215,14 @@ export default function AnalyticsPage() {
                 </tbody>
               </table>
             </div>
-          </Sheet>
+            </Sheet>
+          </Reveal>
 
-          <Sheet title="Quizzes, weakest first">
-            <QuizTable rows={rows} quizzes={quizzes} />
-          </Sheet>
+          <Reveal delay={180}>
+            <Sheet title="Quizzes, weakest first">
+              <QuizTable rows={rows} quizzes={quizzes} />
+            </Sheet>
+          </Reveal>
         </div>
       )}
     </>

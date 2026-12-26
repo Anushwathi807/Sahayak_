@@ -1,44 +1,18 @@
 import { useEffect, useState } from 'react'
 import Button, { ButtonLink } from '../../components/ui/Button'
+import ConfirmButton from '../../components/ui/ConfirmButton'
 import { Notice } from '../../components/ui/Feedback'
 import { Field, Select } from '../../components/ui/Field'
 import GradePicker from '../../components/ui/GradePicker'
 import LanguageSelect from '../../components/ui/LanguageSelect'
 import PageHeader from '../../components/ui/PageHeader'
-import Sheet from '../../components/ui/Sheet'
+import Reveal from '../../components/ui/Reveal'
 import { useAuth } from '../../contexts/AuthContext'
 import { useContent } from '../../contexts/ContentContext'
 import { useTeacher } from '../../contexts/TeacherContext'
 import { API_BASE, checkHealth } from '../../lib/api'
 import { GRADES } from '../../lib/constants'
-
-function ConfirmButton({ label, confirmLabel, onConfirm }) {
-  const [asking, setAsking] = useState(false)
-  if (!asking) {
-    return (
-      <Button variant="danger" size="sm" onClick={() => setAsking(true)}>
-        {label}
-      </Button>
-    )
-  }
-  return (
-    <span className="flex flex-wrap items-center gap-2">
-      <Button
-        variant="danger"
-        size="sm"
-        onClick={() => {
-          setAsking(false)
-          onConfirm()
-        }}
-      >
-        {confirmLabel}
-      </Button>
-      <Button variant="quiet" size="sm" onClick={() => setAsking(false)}>
-        Keep it
-      </Button>
-    </span>
-  )
-}
+import SettingsSection from './SettingsSection'
 
 function Preferences() {
   const { loaded, preferences, savePreferences } = useTeacher()
@@ -64,7 +38,7 @@ function Preferences() {
   }
 
   return (
-    <Sheet title="Teaching preferences" description="Used to fill in forms across Sahayak. Saved to your account.">
+    <SettingsSection title="Teaching preferences" description="Used to fill in forms across Sahayak. Saved to your account.">
       <div className="flex max-w-2xl flex-col gap-6">
         <div className="max-w-xs">
           <LanguageSelect label="Default language" value={draft.language} onChange={(language) => setDraft({ ...draft, language })} />
@@ -91,7 +65,7 @@ function Preferences() {
           {status === 'failed' && <Notice tone="error">Could not save. Check your connection and try again.</Notice>}
         </div>
       </div>
-    </Sheet>
+    </SettingsSection>
   )
 }
 
@@ -99,7 +73,7 @@ function SavedPlan() {
   const { lessonPlan, saveLessonPlan } = useTeacher()
   const [error, setError] = useState('')
   return (
-    <Sheet title="Saved lesson plan">
+    <SettingsSection title="Saved lesson plan">
       {lessonPlan ? (
         <div className="flex flex-wrap items-center justify-between gap-4">
           <p className="text-base">
@@ -121,21 +95,30 @@ function SavedPlan() {
         </div>
       )}
       {error && <Notice tone="error" className="mt-3">{error}</Notice>}
-    </Sheet>
+    </SettingsSection>
   )
 }
 
-function BrowserData() {
+function SavedContent() {
   const { history, clearHistory } = useContent()
+  const [error, setError] = useState('')
   return (
-    <Sheet title="Kept in this browser">
+    <SettingsSection title="Saved stories, diagrams and worksheets">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <p className="text-base">
-          {history.length} {history.length === 1 ? 'item' : 'items'} in Made recently. They are not stored on the server.
+          {history.length} {history.length === 1 ? 'item' : 'items'} in Made recently, saved to your account.
         </p>
-        {history.length > 0 && <ConfirmButton label="Clear the list" confirmLabel="Yes, clear it" onConfirm={clearHistory} />}
+        {history.length > 0 && (
+          <ConfirmButton
+            label="Delete all"
+            question="This cannot be undone."
+            confirmLabel="Yes, delete all"
+            onConfirm={() => clearHistory().catch(() => setError('Could not delete them. Try again.'))}
+          />
+        )}
       </div>
-    </Sheet>
+      {error && <Notice tone="error" className="mt-3">{error}</Notice>}
+    </SettingsSection>
   )
 }
 
@@ -146,7 +129,7 @@ function Account() {
     checkHealth().then(setOnline)
   }, [])
   return (
-    <Sheet title="Account and server">
+    <SettingsSection title="Account and server">
       <dl className="grid grid-cols-1 gap-x-8 gap-y-3 text-base sm:grid-cols-[160px_1fr]">
         <dt className="font-semibold">Name</dt>
         <dd>{user?.displayName}</dd>
@@ -167,19 +150,28 @@ function Account() {
           Sign out
         </Button>
       </div>
-    </Sheet>
+    </SettingsSection>
   )
 }
 
 export default function SettingsPage() {
   return (
     <>
-      <PageHeader title="Settings" description="Your preferences, saved data and account." />
-      <div className="flex flex-col gap-8">
-        <Preferences />
-        <SavedPlan />
-        <BrowserData />
-        <Account />
+      <PageHeader title="Settings" icon="settings" description="Your preferences, saved data and account." />
+      {/* Sections are divided by rules, not gaps. */}
+      <div className="flex flex-col">
+        <Reveal>
+          <Preferences />
+        </Reveal>
+        <Reveal delay={70}>
+          <SavedPlan />
+        </Reveal>
+        <Reveal delay={140}>
+          <SavedContent />
+        </Reveal>
+        <Reveal delay={210}>
+          <Account />
+        </Reveal>
       </div>
     </>
   )

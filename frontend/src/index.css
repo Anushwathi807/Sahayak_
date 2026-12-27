@@ -1,75 +1,89 @@
 @import "tailwindcss";
 
-/* Sahayak, "editorial greeting": a pale chalk-slate frame around a white sheet, work on tonal
-   panels with soft corners, near-black pill buttons and one teal accent for data and links.
+/* Sahayak, "schoolroom Apple": a solid navy global bar, wide calm canvases, white cards with a
+   hairline, large tight headlines, one deep-blue action colour, and the schoolroom greens and blues
+   from the user's palette colour-coding the four areas (Plan green, Prepare teal, Assess blue).
    Pinned user rules: no emojis, exactly one brand gradient (the Sahayak mark only), no glass or blur.
    static: band and subject inks are read through var() built at runtime, so every token must ship. */
 @theme static {
-  --font-sans: "Instrument Sans", "Mukta", "Mukta Malar", "Noto Sans", system-ui, sans-serif;
-  --font-display: "Instrument Sans", "Mukta", "Mukta Malar", "Noto Sans", system-ui, sans-serif;
-  --font-serif: "Instrument Serif", "Mukta", Georgia, serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", "Mukta", "Mukta Malar", "Noto Sans", Roboto, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", "Mukta", "Mukta Malar", "Noto Sans", Roboto, sans-serif;
+  /* Apple has no serif voice; the old serif hooks now take the display sans. */
+  --font-serif: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", "Mukta", "Mukta Malar", "Noto Sans", Roboto, sans-serif;
 
   --text-xs: 0.8125rem;
   --text-xs--line-height: 1.4;
   --text-sm: 0.875rem;
   --text-sm--line-height: 1.45;
-  --text-base: 0.9375rem;
-  --text-base--line-height: 1.55;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5;
   --text-lg: 1.0625rem;
-  --text-lg--line-height: 1.7;
-  --text-xl: 1.125rem;
+  --text-lg--line-height: 1.55;
+  --text-xl: 1.1875rem;
   --text-xl--line-height: 1.4;
-  --text-2xl: 1.25rem;
-  --text-2xl--line-height: 1.3;
-  --text-3xl: 1.5rem;
-  --text-3xl--line-height: 1.25;
-  --text-4xl: 2.5rem;
-  --text-4xl--line-height: 1.05;
-  --text-5xl: 4rem;
-  --text-5xl--line-height: 1.05;
+  --text-2xl: 1.3125rem;
+  --text-2xl--line-height: 1.25;
+  --text-3xl: 2.5rem;
+  --text-3xl--line-height: 1.1;
+  --text-4xl: 3rem;
+  --text-4xl--line-height: 1.07;
+  --text-5xl: 4.5rem;
+  --text-5xl--line-height: 1.04;
 
-  --radius-sm: 10px; /* fields, small panels */
-  --radius-md: 22px; /* cards and dialogs */
-  --radius-lg: 22px;
+  --radius-sm: 12px; /* fields, small panels */
+  --radius-md: 18px; /* cards and dialogs */
+  --radius-lg: 28px; /* large feature tiles */
 
-  /* Frame and surfaces */
-  --color-chrome: #f3f5f2; /* sidebar and top bar */
-  --color-sheet: #ffffff; /* the work sheet, fields, raised controls */
-  --color-surface: #f6f7f4; /* tonal panel, one step off white */
-  --color-surface-2: #eef0ec; /* hover, wells */
-  --color-ground: #eef0ec; /* wells, hovers and disabled fills inside the sheet */
-  --color-rail: #f3f5f2;
-  --color-tray: #eef0ec;
+  /* The user's palette */
+  --color-navy: #001b4a;
+  --color-deep-blue: #01457a;
+  --color-ocean: #0189bb;
+  --color-sky: #93cbdc;
+  --color-mist: #d2e7ec;
+  --color-teal: #4fbfc6;
+  --color-dark-teal: #1d4f58;
+  --color-leaf: #79a10a;
+  --color-lime: #dad95f;
+  --color-forest: #1e3700;
 
-  /* Text and lines */
-  --color-ink: #1f201d;
-  --color-ink-2: #5d5f5a; /* 6.4:1 on white */
-  --color-ink-3: #6b6d68;
-  --color-line: #e6e8e3; /* card and section edges */
-  --color-rule: #ebede8; /* row dividers */
-  --color-field: #cfd3cc; /* control strokes */
+  /* Canvases and surfaces */
+  --color-chrome: #f5f8fa; /* the page canvas, a breath of mist */
+  --color-sheet: #ffffff; /* cards, fields, raised controls */
+  --color-surface: #f2f6f8; /* wells and inset panels */
+  --color-surface-2: #e8eff3; /* hovers, skeletons, disabled fills */
+  --color-ground: #e8eff3;
+  --color-rail: #f5f8fa;
+  --color-tray: #e8eff3;
 
-  /* Primary is near-black; the one hue is teal, for data and links */
-  --color-brand: #1f201d;
-  --color-brand-deep: #363833;
-  --color-brand-2: #1b6e66;
-  --color-brand-tint: #e2efed;
-  --color-on-brand-muted: #d7eae4;
-  --color-accent: #1b6e66;
-  --color-accent-deep: #134f49;
-  --color-accent-tint: #e2efed;
-  --color-nav-active: #e3e6e0;
+  /* Text and lines, tinted towards navy */
+  --color-ink: #0e1b2a;
+  --color-ink-2: #4a5866; /* 7.3:1 on white */
+  --color-ink-3: #5f6c78; /* 5.3:1 on white */
+  --color-line: #dde7ec; /* card hairlines */
+  --color-rule: #e7eef2; /* row dividers */
+  --color-field: #bfcfd8; /* control strokes */
+
+  /* One action colour: deep blue (Apple's single "click me" signal) */
+  --color-brand: #01457a;
+  --color-brand-deep: #00335c;
+  --color-brand-2: #0189bb;
+  --color-brand-tint: #e3f1f6;
+  --color-on-brand-muted: #cfe6ef;
+  --color-accent: #01457a;
+  --color-accent-deep: #001b4a;
+  --color-accent-tint: #e3f1f6;
+  --color-nav-active: #e3f1f6;
 
   /* Entries and states */
-  --color-entry: #1b6e66;
+  --color-entry: #01457a;
   --color-attention: #b42318;
   --color-attention-ink: #7a1d14;
   --color-attention-tint: #fdecea;
-  --color-caution: #92400e;
-  --color-caution-tint: #fffbeb;
-  --color-success: #2e7d32;
-  --color-success-ink: #04250e;
-  --color-success-tint: #dcfae5;
+  --color-caution: #8a4a00;
+  --color-caution-tint: #fdf9e3;
+  --color-success: #3f6a00; /* leaf, darkened for text: 6.4:1 */
+  --color-success-ink: #1e3700;
+  --color-success-tint: #eef5d8;
 
   /* CBSE eight-point grade bands: a data scale, for scores only */
   --color-band-a1: #135a3a;
@@ -91,13 +105,15 @@
   --color-subject-7: #6b4f2a;
   --color-subject-8: #4a5a7a;
 
-  --shadow-float: 0 16px 40px -16px rgba(31, 32, 29, 0.28);
-  --shadow-lift: 0 14px 30px -18px rgba(31, 32, 29, 0.38);
+  /* Apple keeps one real shadow, for an object resting on a surface. */
+  --shadow-float: 0 18px 44px -18px rgba(0, 27, 74, 0.32);
+  --shadow-lift: 0 16px 32px -20px rgba(0, 27, 74, 0.4);
+  --shadow-object: 3px 5px 30px 0 rgba(0, 27, 74, 0.2);
 }
 
 /* The one brand gradient: the Sahayak mark only. */
 @utility bg-brand-mark {
-  background-image: linear-gradient(135deg, #1b6e66 0%, #0f4c5c 100%);
+  background-image: linear-gradient(135deg, #0189bb 0%, #01457a 100%);
 }
 
 @layer base {
@@ -111,15 +127,17 @@
     font-size: var(--text-base);
     line-height: var(--text-base--line-height);
     -webkit-font-smoothing: antialiased;
-    caret-color: var(--color-accent);
-    scrollbar-color: #b9beb6 transparent;
+    caret-color: var(--color-ocean);
+    scrollbar-color: #b6c6cf transparent;
+    letter-spacing: -0.011em;
+    font-feature-settings: "cv11", "ss03";
   }
   ::selection {
-    background: var(--color-accent-tint);
+    background: var(--color-mist);
     color: var(--color-ink);
   }
   :focus-visible {
-    outline: 2px solid var(--color-accent);
+    outline: 2px solid var(--color-ocean);
     outline-offset: 2px;
   }
   a {
@@ -130,6 +148,7 @@
   h3 {
     font-family: var(--font-display);
     text-wrap: balance;
+    letter-spacing: -0.022em;
   }
   input::placeholder,
   textarea::placeholder {
@@ -143,7 +162,7 @@
     font-weight: inherit;
   }
   dialog::backdrop {
-    background: rgb(31 32 29 / 0.5);
+    background: rgb(0 27 74 / 0.5);
   }
   @media (prefers-reduced-motion: reduce) {
     *,
@@ -223,23 +242,26 @@
 }
 
 /* Buttons and pills give a small press under the pointer. */
+.press {
+  transition-property: background-color, border-color, color, transform;
+}
 .press:active:not(:disabled) {
-  transform: translateY(1px);
+  transform: scale(0.97);
 }
 
 /* Data rows follow the pointer so a long register is easy to read across. */
 @media (hover: hover) and (pointer: fine) {
   tbody.rows-hover > tr:hover > * {
-    background-color: rgb(31 32 29 / 0.03);
+    background-color: rgb(1 69 122 / 0.035);
   }
 }
 
 /* ---- Per-page accent: set at runtime on the app shell (see lib/pageTheme.js), consumed by the
    header mark, panel ticks, the current step and hover edges. Defaults ship for print/no-JS. ---- */
 :root {
-  --page-accent: #1b6e66;
-  --page-deep: #134f49;
-  --page-tint: #e2efed;
+  --page-accent: #0277a3;
+  --page-deep: #01457a;
+  --page-tint: #e1f1f7;
 }
 
 /* A page settles in with one short rise when the route changes. */
@@ -300,6 +322,54 @@
     transform: scaleY(1.28);
     transform-origin: top;
   }
+}
+
+/* ---- Navigation motion, Apple-style: the drop-down panel unfolds from the bar, its links
+   arrive one after another, and the phone menu slides in. Solid colours only, no blur. ---- */
+@keyframes flyout-in {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+.flyout-in {
+  animation: flyout-in 320ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes flyout-item {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.flyout-item {
+  animation: flyout-item 360ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i, 0) * 45ms + 60ms) both;
+}
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.menu-in {
+  animation: menu-in 300ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes scrim-in {
+  from {
+    opacity: 0;
+  }
+}
+.scrim-in {
+  animation: scrim-in 240ms ease-out;
 }
 
 /* Rendered diagrams from the backend scale to their container. */

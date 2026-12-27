@@ -3,7 +3,7 @@ import { cx } from '../../lib/cx'
 import Icon from './Icon'
 
 const CONTROL =
-  'w-full rounded-sm border bg-sheet px-3 text-base text-ink transition-[border-color,box-shadow] duration-150 hover:border-[#b9beb6] focus:border-accent focus:shadow-[0_0_0_3px_rgba(27,110,102,0.25)] focus:outline-none disabled:bg-surface-2 disabled:text-ink-2'
+  'w-full rounded-sm border bg-sheet px-3.5 text-[1.0625rem] text-ink transition-[border-color,box-shadow] duration-150 hover:border-[#9fb4c0] focus:border-ocean focus:shadow-[0_0_0_4px_rgba(1,137,187,0.18)] focus:outline-none disabled:bg-surface-2 disabled:text-ink-2'
 
 export function Field({ label, hint, error, children, className }) {
   const id = useId()
@@ -33,7 +33,7 @@ export function Field({ label, hint, error, children, className }) {
 }
 
 // A page may size a control itself (e.g. "h-9" in a table row); otherwise it is 42px tall.
-const height = (className) => (/(^|\s)h-/.test(className || '') ? null : 'h-[42px]')
+const height = (className) => (/(^|\s)h-/.test(className || '') ? null : 'h-12')
 
 export function Input({ invalid, className, ...props }) {
   return (

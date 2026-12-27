@@ -14,7 +14,7 @@ export default function GlanceExcerpt() {
   const counts = distribution(SAMPLE.map(([, , pct]) => pct))
   const low = SAMPLE.filter(([, , pct]) => pct < ATTENTION_BELOW)
   return (
-    <figure className="lift rounded-md bg-surface px-[22px] py-5">
+    <figure className="rounded-[22px] border border-line bg-sheet px-6 py-6 text-left text-ink shadow-[var(--shadow-object)]">
       <div className="mb-2 flex items-baseline justify-between gap-3">
         <p className="text-base font-semibold">At a glance</p>
         <p className="text-xs text-ink-2">5 students in grades 2 to 4</p>

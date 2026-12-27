@@ -1,131 +1,326 @@
+import { Link } from 'react-router-dom'
 import GoogleSignInButton from '../../components/auth/GoogleSignInButton'
 import PublicMasthead from '../../components/layout/PublicMasthead'
 import { BandChip } from '../../components/ui/Band'
 import { ButtonLink } from '../../components/ui/Button'
-import Magnetic from '../../components/ui/Magnetic'
+import Icon from '../../components/ui/Icon'
 import Reveal from '../../components/ui/Reveal'
-import Tilt from '../../components/ui/Tilt'
 import { useAuth } from '../../contexts/AuthContext'
 import { BANDS } from '../../lib/grades'
 import GlanceExcerpt from './GlanceExcerpt'
 import WeekTable from './WeekTable'
 
-const PARTICULARS = [
-  ['Made for', 'Teachers of multi-grade classes, grades 1 to 8'],
-  ['Languages', 'हिन्दी · English · मराठी · தமிழ்'],
-  ['Sign in', 'With your Google account'],
-  ['Makes', 'Stories, explanations, blackboard diagrams, worksheets, weekly plans, project ideas'],
-  ['Keeps', 'Your roster, quizzes and marks, in CBSE grade bands'],
-  ['Prints', 'Worksheets and answer keys as PDF or Word'],
-]
-
-function PrimaryAction() {
+function PrimaryAction({ onDark = false }) {
   const { user, loading } = useAuth()
   if (loading) return <div className="h-12" />
-  return user ? (
-    <ButtonLink to="/home" size="lg" icon="arrow_forward">
-      Open Sahayak
-    </ButtonLink>
-  ) : (
-    <GoogleSignInButton />
+  if (user) {
+    return (
+      <ButtonLink to="/home" size="lg" variant={onDark ? 'onBrand' : 'primary'} icon="arrow_forward">
+        Open Sahayak
+      </ButtonLink>
+    )
+  }
+  return <GoogleSignInButton variant={onDark ? 'onBrand' : 'primary'} />
+}
+
+// A tile's opening, Apple-style: one large tight headline and a single line beneath it.
+function TileHead({ id, title, children, light = false }) {
+  return (
+    <div className="mx-auto max-w-[820px] text-center">
+      <h2 id={id} className="text-[2.25rem] leading-[1.06] font-semibold tracking-[-0.032em] md:text-[3.5rem]">
+        {title}
+      </h2>
+      <p className={`mx-auto mt-4 max-w-[52ch] text-lg leading-[1.5] md:text-[1.3125rem] ${light ? 'text-[#c4dde7]' : 'text-ink-2'}`}>{children}</p>
+    </div>
   )
 }
 
-const H2 = 'font-serif text-[2rem] leading-[1.1] font-normal tracking-[-0.01em] md:text-[2.75rem]'
-const INTRO = 'mt-3 max-w-[62ch] text-lg leading-[1.6] text-ink-2'
+function TileLinks({ links, light = false }) {
+  return (
+    <p className="mt-6 flex flex-wrap justify-center gap-x-7 gap-y-2 text-[1.0625rem]">
+      {links.map((label) => (
+        <Link key={label} to="/login" className={`group inline-flex items-center gap-0.5 ${light ? 'text-sky' : 'text-brand'} hover:underline`}>
+          {label}
+          <Icon name="chevron_right" size={20} className="transition-transform group-hover:translate-x-0.5" />
+        </Link>
+      ))}
+    </p>
+  )
+}
+
+// Sample week for three grades: the rotation the lesson planner computes, so no grade waits.
+const ACTIVITY = {
+  T: { label: 'Teaching', bg: '#4fbfc6', ink: '#001b4a' },
+  W: { label: 'Worksheet', bg: '#dad95f', ink: '#1e3700' },
+  G: { label: 'Group work', bg: '#93cbdc', ink: '#001b4a' },
+  P: { label: 'Peer reading', bg: '#79a10a', ink: '#ffffff' },
+}
+const WEEK = [
+  ['Grade 3', 'TWGPT'],
+  ['Grade 4', 'WGPTW'],
+  ['Grade 5', 'GPTWG'],
+]
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri']
+
+function SampleWeek() {
+  return (
+    <figure className="mx-auto mt-12 w-full max-w-[760px] rounded-[22px] bg-[#0a2a5c] p-4 text-left text-white md:p-7">
+      <table className="w-full table-fixed border-separate border-spacing-1.5 text-sm md:border-spacing-2">
+        <thead>
+          <tr>
+            <th className="w-[84px] md:w-[100px]" aria-label="Grade" />
+            {DAYS.map((d) => (
+              <th key={d} className="pb-1 text-left text-xs font-medium text-[#c4dde7] md:text-sm">
+                {d}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {WEEK.map(([grade, row]) => (
+            <tr key={grade}>
+              <th scope="row" className="pr-2 text-left text-sm font-semibold md:text-base">
+                {grade}
+              </th>
+              {[...row].map((code, i) => {
+                const a = ACTIVITY[code]
+                return (
+                  <td key={i} className="rounded-[10px] px-2 py-3 text-[0.6875rem] leading-tight font-semibold md:px-3 md:py-4 md:text-[0.8125rem]" style={{ background: a.bg, color: a.ink }}>
+                    {a.label}
+                  </td>
+                )
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <figcaption className="mt-3 px-1.5 text-xs text-[#c4dde7]">Sample week. Each grade gets every kind of period, in turn.</figcaption>
+    </figure>
+  )
+}
+
+const LANGUAGE_WORDS = [
+  ['हिन्दी', 'Hindi'],
+  ['English', 'English'],
+  ['मराठी', 'Marathi'],
+  ['தமிழ்', 'Tamil'],
+]
+
+function SampleReading() {
+  return (
+    <figure className="mx-auto mt-12 grid w-full max-w-[760px] grid-cols-1 gap-3 text-left sm:grid-cols-3">
+      {[
+        ['Accuracy', '94%', '47 of 50 words'],
+        ['Correct words per minute', '52', 'in 54 seconds'],
+        ['Level for this passage', 'Ready with help', '90 to 94% read correctly'],
+      ].map(([label, value, note]) => (
+        <div key={label} className="rounded-[18px] bg-[#245c66] px-5 py-5 text-white">
+          <p className="text-sm text-[#cde8ea]">{label}</p>
+          <p className="mt-1 text-[1.75rem] leading-tight font-semibold tracking-[-0.025em]">{value}</p>
+          <p className="mt-1 text-xs text-[#cde8ea]">{note}</p>
+        </div>
+      ))}
+      <figcaption className="text-xs text-[#cde8ea] sm:col-span-3">Sample reading check for one child.</figcaption>
+    </figure>
+  )
+}
+
+// The 2 by 2 grid of smaller tiles, like Apple's homepage grid.
+function GridTile({ title, children, className, light = false, visual }) {
+  return (
+    <Reveal className="h-full">
+      <article className={`flex h-full min-h-[420px] flex-col items-center rounded-[28px] px-7 pt-12 pb-10 text-center md:px-10 ${className}`}>
+        <h3 className="text-[1.75rem] leading-[1.1] font-semibold tracking-[-0.028em] md:text-[2.25rem]">{title}</h3>
+        <p className={`mt-3 max-w-[40ch] text-[1.0625rem] leading-[1.5] ${light ? 'text-[#c4dde7]' : 'opacity-80'}`}>{children}</p>
+        <div className="mt-auto w-full pt-8">{visual}</div>
+      </article>
+    </Reveal>
+  )
+}
+
+const FOOTER = [
+  ['Plan', ['Lesson planner', 'Term planner']],
+  ['Prepare', ['Stories and explanations', 'Visual aids', 'Project ideas', 'Textbook pages']],
+  ['Assess', ['Worksheets', 'Check answer sheets', 'Reading check']],
+  ['Track', ['Students and marks', 'Analytics', 'Parent messages']],
+]
 
 export default function LandingPage() {
   return (
-    <div className="min-h-screen bg-sheet">
-      <PublicMasthead />
-      <main className="mx-auto max-w-[1180px] px-5">
-        <section aria-labelledby="landing-title" className="grid grid-cols-[minmax(0,1fr)] items-center gap-8 pt-6 pb-12 lg:grid-cols-2 lg:gap-12 lg:pt-14 lg:pb-20">
-          <div>
-            <h1 id="landing-title" className="font-serif text-4xl font-normal tracking-[-0.015em] md:text-5xl">
-              A week of lessons for every grade in your room.
-            </h1>
-            <p className="mt-5 max-w-[54ch] text-[1.125rem] leading-[1.6] text-ink-2">
-              Sahayak writes stories, explanations, blackboard diagrams, worksheets and weekly plans in Hindi, English, Marathi or Tamil,
-              then keeps your class's marks in grade bands so you see who needs help first.
-            </p>
-            <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
-              <div className="min-h-12">
-                <Magnetic>
-                  <PrimaryAction />
-                </Magnetic>
-              </div>
-              <a href="#what-it-makes" className="text-base font-semibold text-accent hover:underline">
-                See what it makes
-              </a>
-            </div>
+    <div className="min-h-screen bg-sheet text-ink">
+      <PublicMasthead sections />
+      <main>
+        {/* Hero: the product at work, framed like a product shot. */}
+        <section aria-labelledby="landing-title" className="bg-chrome px-5 pt-16 pb-16 text-center md:pt-24 md:pb-24">
+          <h1 id="landing-title" className="mx-auto max-w-[17ch] text-[2.75rem] leading-[1.03] font-semibold tracking-[-0.038em] md:text-[4.5rem]">
+            A week of lessons for every grade in your room.
+          </h1>
+          <p className="mx-auto mt-5 max-w-[46ch] text-lg leading-[1.5] text-ink-2 md:text-[1.375rem]">
+            Stories, diagrams, worksheets and weekly plans in Hindi, English, Marathi or Tamil, for multi-grade classes from grade 1 to 8.
+          </p>
+          <div className="mt-8 flex flex-wrap items-start justify-center gap-3">
+            <PrimaryAction />
+            <a href="#plan" className="inline-flex h-12 items-center gap-1 rounded-full border border-brand/80 px-7 text-[1.0625rem] text-brand hover:bg-brand-tint">
+              See what it makes
+            </a>
           </div>
-          <Reveal delay={140}>
-            <Tilt max={4} className="h-full">
-              <GlanceExcerpt />
-            </Tilt>
+          <div className="mx-auto mt-14 max-w-[620px] md:mt-16">
+            <GlanceExcerpt />
+          </div>
+        </section>
+
+        <section id="plan" aria-labelledby="plan-title" className="scroll-mt-12 bg-navy px-5 py-20 text-white md:py-28">
+          <Reveal>
+            <TileHead id="plan-title" title="A fair week for every grade." light>
+              Teaching, worksheets, group work and peer reading rotate across your grades. The rotation is worked out by code, so no grade
+              is left waiting.
+            </TileHead>
+            <TileLinks links={['Lesson planner', 'Term planner']} light />
+            <SampleWeek />
           </Reveal>
         </section>
 
-        <section aria-label="Particulars">
-          <dl className="grid grid-cols-1 border-t border-line md:grid-cols-2 md:gap-x-8 lg:grid-cols-3">
-            {PARTICULARS.map(([label, value]) => (
-              <div key={label} className="border-b border-line py-4">
-                <dt className="text-sm text-ink-2">{label}</dt>
-                <dd className="mt-0.5 text-[1rem]">{value}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-
-        <section id="what-it-makes" aria-labelledby="makes-title" className="scroll-mt-6 pt-[72px]">
-          <h2 id="makes-title" className={H2}>
-            What it makes in a week
-          </h2>
-          <p className={INTRO}>Each row is one request and what comes back. The samples are illustrations.</p>
-          <div className="mt-4">
-            <WeekTable />
-          </div>
-        </section>
-
-        <section aria-labelledby="bands-title" className="pt-[72px]">
-          <div className="rounded-md bg-surface px-6 py-7 md:p-10">
-            <h2 id="bands-title" className={H2}>
-              Marks you enter land in grade bands
-            </h2>
-            <p className={INTRO}>
-              The eight-point CBSE scale. After you sign in, At a glance opens with your class sorted weakest first, next to today's periods
-              from your plan.
-            </p>
-            <ol className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
-              {BANDS.map((band) => (
-                <li key={band.id} className="lift flex flex-col items-start gap-1.5 rounded-[14px] bg-sheet p-3">
-                  <BandChip band={band} />
-                  <span className="text-sm tabular-nums">{band.range}</span>
+        <section id="prepare" aria-labelledby="prepare-title" className="scroll-mt-12 bg-[#e6f2f5] px-5 py-20 md:py-28">
+          <Reveal>
+            <TileHead id="prepare-title" title="In the language your class speaks.">
+              Local stories, simple explanations with an analogy, blackboard diagrams and project ideas, written for the grade you choose.
+            </TileHead>
+            <TileLinks links={['Visual aids', 'Project ideas', 'Library']} />
+            <ul className="mx-auto mt-12 grid max-w-[900px] grid-cols-2 gap-3 md:grid-cols-4">
+              {LANGUAGE_WORDS.map(([word, name]) => (
+                <li key={name} className="rounded-[22px] bg-sheet px-4 py-8 text-center">
+                  <span lang={{ Hindi: 'hi', English: 'en', Marathi: 'mr', Tamil: 'ta' }[name]} className="block text-[2.25rem] leading-tight font-semibold tracking-[-0.02em] text-dark-teal md:text-[2.75rem]">
+                    {word}
+                  </span>
+                  <span className="mt-1 block text-sm text-ink-2">{name}</span>
                 </li>
               ))}
-            </ol>
+            </ul>
+          </Reveal>
+        </section>
+
+        <section id="assess" aria-labelledby="assess-title" className="scroll-mt-12 bg-dark-teal px-5 py-20 text-white md:py-28">
+          <Reveal>
+            <TileHead id="assess-title" title="Check the whole class, faster." light>
+              Worksheets with answer keys for each grade. Photograph a finished sheet for suggested marks you review. Listen to a child read
+              and see their accuracy and speed.
+            </TileHead>
+            <TileLinks links={['Worksheets', 'Check answer sheets', 'Reading check']} light />
+            <SampleReading />
+          </Reveal>
+        </section>
+
+        <section id="track" aria-labelledby="track-title" className="scroll-mt-12 bg-sheet px-3 py-3 md:px-3">
+          <h2 id="track-title" className="sr-only">
+            Track your class
+          </h2>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            <GridTile
+              title="Marks land in grade bands."
+              className="bg-chrome"
+              visual={
+                <ol className="mx-auto grid max-w-[420px] grid-cols-4 gap-2">
+                  {BANDS.map((band) => (
+                    <li key={band.id} className="flex flex-col items-center gap-1 rounded-[14px] bg-sheet px-2 py-3">
+                      <BandChip band={band} />
+                      <span className="text-xs tabular-nums text-ink-2">{band.range}</span>
+                    </li>
+                  ))}
+                </ol>
+              }
+            >
+              The eight-point CBSE scale. At a glance opens with your class, weakest first.
+            </GridTile>
+            <GridTile
+              title="A note home, in their language."
+              className="bg-lime text-forest"
+              visual={
+                <blockquote className="mx-auto max-w-[400px] rounded-[18px] bg-[#f4f3c9] px-5 py-4 text-left text-[0.9375rem] leading-[1.55] text-forest">
+                  Namaste. Meena scored 7 out of 10 in the fractions test and explains her answers clearly. At home, please ask her to tell
+                  you one thing she learnt each day.
+                  <footer className="mt-2 text-xs opacity-75">Sample message</footer>
+                </blockquote>
+              }
+            >
+              A short progress message from the marks you recorded, to copy, print or send on WhatsApp yourself.
+            </GridTile>
+            <GridTile
+              title="Opens without internet."
+              className="bg-mist text-navy"
+              visual={
+                <div className="mx-auto flex max-w-[360px] items-center gap-3 rounded-[18px] bg-sheet px-5 py-4 text-left text-sm text-ink">
+                  <Icon name="cloud_off" size={26} className="text-deep-blue" />
+                  Your weekly plan and the saved items you opened before still open offline.
+                </div>
+              }
+            >
+              Install it on a phone like an app. Making something new still needs the internet.
+            </GridTile>
+            <GridTile
+              title="Ready for the school printer."
+              className="bg-navy text-white"
+              light
+              visual={
+                <div className="mx-auto flex max-w-[360px] justify-center gap-3">
+                  {['Worksheet PDF', 'Answer key', 'Word file'].map((label) => (
+                    <span key={label} className="flex aspect-[3/4] w-24 flex-col justify-end rounded-[10px] bg-white p-2.5 text-left text-xs font-semibold text-navy shadow-[var(--shadow-object)]">
+                      <span className="mb-auto block space-y-1.5 pt-1" aria-hidden="true">
+                        <span className="block h-1 w-12 rounded-full bg-[#cfdde4]" />
+                        <span className="block h-1 w-16 rounded-full bg-[#cfdde4]" />
+                        <span className="block h-1 w-10 rounded-full bg-[#cfdde4]" />
+                      </span>
+                      {label}
+                    </span>
+                  ))}
+                </div>
+              }
+            >
+              Worksheets and answer keys as PDF or Word, in clean black and white.
+            </GridTile>
           </div>
         </section>
 
-        <section aria-labelledby="remarks-title" className="grid grid-cols-[minmax(0,1fr)] items-end gap-6 pt-[72px] pb-[72px] lg:grid-cols-[7fr_5fr]">
-          <div>
-            <h2 id="remarks-title" className={H2}>
-              Remarks
-            </h2>
-            <p className={INTRO}>
-              Sahayak is a final-year engineering project. It runs on the free tiers of Google Gemini and Firebase, so each request takes a few
-              seconds, and everything it writes can be printed for the classroom.
-            </p>
+        <section aria-labelledby="what-title" className="bg-sheet px-5 py-20 md:py-28">
+          <div className="mx-auto max-w-[1100px]">
+            <TileHead id="what-title" title="What it makes in a week.">
+              Each row is one request and what comes back. The samples are illustrations.
+            </TileHead>
+            <div className="mt-10">
+              <WeekTable />
+            </div>
           </div>
-          <div className="flex lg:justify-end">
+        </section>
+
+        <section aria-labelledby="start-title" className="bg-chrome px-5 py-20 text-center md:py-24">
+          <h2 id="start-title" className="text-[2rem] leading-[1.08] font-semibold tracking-[-0.03em] md:text-[2.75rem]">
+            Start with your Google account.
+          </h2>
+          <p className="mx-auto mt-3 max-w-[56ch] text-lg text-ink-2">
+            Sahayak is a final-year engineering project on the free tiers of Google Gemini and Firebase, so each request takes a few seconds.
+          </p>
+          <div className="mt-7 flex justify-center">
             <PrimaryAction />
           </div>
         </section>
-
-        <footer className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 border-t border-rule pt-6 pb-10 text-sm text-ink-2">
-          <span>Sahayak · Teaching assistant for multi-grade classrooms</span>
-        </footer>
       </main>
+
+      <footer className="bg-chrome px-5 pb-10 text-ink-2">
+        <div className="mx-auto max-w-[1100px] border-t border-line pt-8">
+          <div className="grid grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-4">
+            {FOOTER.map(([title, items]) => (
+              <div key={title}>
+                <h3 className="text-xs font-semibold tracking-normal text-ink">{title}</h3>
+                <ul className="mt-2 text-xs leading-[2.2]">
+                  {items.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+          <p className="mt-8 border-t border-line pt-5 text-xs">Sahayak · Teaching assistant for multi-grade classrooms · हिन्दी · English · मराठी · தமிழ்</p>
+        </div>
+      </footer>
     </div>
   )
 }

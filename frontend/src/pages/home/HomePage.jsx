@@ -65,13 +65,13 @@ function CountTile({ to, label, value, caption, alert }) {
       as={Link}
       to={to}
       max={4}
-      className="flex h-full min-h-32 flex-col gap-1.5 rounded-md bg-surface px-[18px] py-4 text-ink hover:bg-surface-2"
+      className="flex h-full min-h-36 flex-col gap-1.5 rounded-md border border-line bg-sheet px-5 py-[18px] text-ink"
     >
       <span className="text-sm text-ink-2">{label}</span>
       {value == null ? (
         <span aria-hidden="true" className="skeleton h-8 w-12" />
       ) : (
-        <span className={cx('text-[2rem] leading-[1.1] tracking-[-0.01em] tabular-nums', alert && 'text-attention')}>
+        <span className={cx('text-[2.5rem] leading-[1.05] font-semibold tracking-[-0.03em] tabular-nums', alert && 'text-attention')}>
           <CountUp value={value} />
         </span>
       )}
@@ -89,13 +89,13 @@ export default function HomePage() {
 
   return (
     <>
-      <header className="mb-7 flex flex-wrap items-end justify-between gap-4 md:mt-4 md:mb-10">
+      <header className="mb-8 flex flex-wrap items-end justify-between gap-4 md:mb-12">
         <div>
-          <h1 className="font-serif text-[2.125rem] leading-[1.1] font-normal tracking-[-0.01em] md:text-5xl">
+          <h1 className="text-[2.25rem] leading-[1.05] font-semibold tracking-[-0.03em] md:text-[3.5rem]">
             {greeting()}
             {firstName ? `, ${firstName}` : ''}.
           </h1>
-          <p className="mt-2.5 max-w-[70ch] text-base text-ink-2 md:text-[1rem]">{findingLine(f)}</p>
+          <p className="mt-3 max-w-[60ch] text-lg leading-[1.5] text-ink-2 md:text-[1.3125rem]">{findingLine(f)}</p>
         </div>
         {/* Phones have no At a glance button in the top bar. */}
         <Button variant="secondary" icon="fact_check" onClick={openGlance} className="sm:hidden">
@@ -104,7 +104,7 @@ export default function HomePage() {
       </header>
 
       <Reveal>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <CountTile
             to="/lesson-planner"
             label="Periods today"
@@ -124,9 +124,9 @@ export default function HomePage() {
       </Reveal>
 
       <Reveal delay={90}>
-        <div className="mt-3 grid grid-cols-[minmax(0,1fr)] items-start gap-3 lg:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]">
+        <div className="mt-5 grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]">
           <AskPanel />
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-5">
             <WeekSteps />
             <DailyNugget />
           </div>
@@ -134,7 +134,7 @@ export default function HomePage() {
       </Reveal>
 
       <Reveal delay={180}>
-        <div className="mt-3">
+        <div className="mt-5">
           <TodayRoom />
         </div>
       </Reveal>

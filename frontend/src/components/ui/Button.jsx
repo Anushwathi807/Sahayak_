@@ -3,22 +3,23 @@ import { cx } from '../../lib/cx'
 import Icon from './Icon'
 
 const BASE =
-  'press inline-flex items-center justify-center gap-2 rounded-full font-medium whitespace-nowrap select-none transition-[background-color,border-color,color,transform] duration-150 disabled:cursor-not-allowed disabled:opacity-50'
+  'press inline-flex items-center justify-center gap-2 rounded-full font-normal whitespace-nowrap select-none duration-150 disabled:cursor-not-allowed disabled:opacity-45'
 
 const SIZES = {
-  sm: 'h-[34px] px-3.5 text-sm gap-1.5',
-  md: 'h-10 px-[18px] text-base',
-  lg: 'h-12 px-6 text-base',
+  sm: 'h-9 px-4 text-sm gap-1.5',
+  md: 'h-11 px-5 text-[1.0625rem]',
+  lg: 'h-12 px-7 text-[1.0625rem]',
 }
 
 const VARIANTS = {
+  // Apple's grammar: a filled blue pill for the action, a blue outline pill beside it.
   primary: 'bg-brand text-white hover:bg-brand-deep',
-  secondary: 'border border-field bg-sheet text-ink hover:border-[#b9beb6] hover:bg-surface-2',
+  secondary: 'border border-brand/80 bg-transparent text-brand hover:bg-brand-tint',
   danger: 'border border-[#e3b7b1] bg-sheet text-attention hover:border-attention hover:bg-attention-tint hover:text-attention-ink',
   // Kept for the public pages: on the light top bar these read as primary and secondary.
-  onBrand: 'bg-brand text-white hover:bg-brand-deep',
-  outlineOnBrand: 'border border-field bg-sheet text-ink hover:border-[#b9beb6] hover:bg-surface-2',
-  quiet: 'font-semibold text-accent hover:text-accent-deep hover:underline underline-offset-4',
+  onBrand: 'bg-white text-navy hover:bg-mist',
+  outlineOnBrand: 'border border-white/70 bg-transparent text-white hover:bg-white/10',
+  quiet: 'text-brand hover:text-brand-deep hover:underline underline-offset-4',
 }
 
 export function buttonClass({ variant = 'primary', size = 'md', className } = {}) {

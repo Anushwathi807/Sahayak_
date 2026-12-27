@@ -44,7 +44,7 @@ export default function GoogleSignInButton({ variant = 'primary', size = 'lg', c
   return (
     <div className="flex flex-col items-start gap-2">
       <button type="button" onClick={onClick} disabled={busy} className={buttonClass({ variant, size, className })}>
-        {busy ? <Icon name="progress_activity" size={18} className="animate-spin" /> : <span className="flex h-6 w-6 items-center justify-center rounded-sm bg-white"><GoogleMark /></span>}
+        {busy ? <Icon name="progress_activity" size={18} className="animate-spin" /> : <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white"><GoogleMark /></span>}
         {busy ? 'Opening Google' : label}
       </button>
       {error && (

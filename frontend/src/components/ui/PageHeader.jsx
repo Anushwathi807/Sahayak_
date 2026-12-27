@@ -1,31 +1,13 @@
-import Icon from './Icon'
-
-// The page's own accent colours the mark beside the title and the hairline under it; the title
-// itself keeps the plain voice teachers read. Icons arrive per page from pageTheme.
+// Apple-style page opening: a large, tight headline and one calm line under it. The area's colour
+// lives in the strip above, so the title keeps the plain voice teachers read.
+// `icon` is accepted for compatibility; the headline no longer needs a badge beside it.
+// eslint-disable-next-line no-unused-vars
 export default function PageHeader({ title, description, actions, icon }) {
   return (
-    <header className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-      <div className="max-w-3xl">
-        <span className="flex items-center gap-3">
-          {icon && (
-            <span
-              aria-hidden="true"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] print:hidden"
-              style={{ background: 'var(--page-tint)', color: 'var(--page-accent)' }}
-            >
-              <Icon name={icon} size={22} />
-            </span>
-          )}
-          <span>
-            <h1 className="text-3xl font-semibold tracking-[-0.01em]">{title}</h1>
-          </span>
-        </span>
-        <span
-          aria-hidden="true"
-          className="mt-2 block h-[3px] w-11 rounded-full print:hidden"
-          style={{ background: 'var(--page-accent)' }}
-        />
-        {description && <p className="mt-2 text-base text-ink-2">{description}</p>}
+    <header className="mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-4 md:mb-10">
+      <div className="max-w-[760px]">
+        <h1 className="text-[2rem] leading-[1.08] font-semibold tracking-[-0.028em] md:text-[2.75rem]">{title}</h1>
+        {description && <p className="mt-3 text-lg leading-[1.5] text-ink-2 md:text-xl md:leading-[1.45]">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2 print:hidden">{actions}</div>}
     </header>

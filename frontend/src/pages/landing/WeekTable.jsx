@@ -118,7 +118,7 @@ export default function WeekTable() {
       <ol className="flex flex-col md:hidden">
         {ROWS.map((row) => (
           <li key={row.step} className="flex flex-col gap-2 border-t border-line py-5">
-            <h3 className="font-serif text-2xl font-normal">{row.step}</h3>
+            <h3 className="text-2xl font-semibold tracking-[-0.02em]">{row.step}</h3>
             <p className="text-base text-ink-2">
               <span className="font-semibold text-ink">You ask: </span>"{row.ask}"
             </p>
@@ -147,7 +147,7 @@ function WideTable() {
         <tbody>
           {ROWS.map((row) => (
             <tr key={row.step} className="border-b border-line align-top">
-              <th scope="row" className="py-[18px] pr-4 font-serif text-2xl font-normal">
+              <th scope="row" className="py-[18px] pr-4 text-2xl font-semibold tracking-[-0.02em]">
                 {row.step}
               </th>
               <td className="py-[18px] pr-4 text-base text-ink-2">"{row.ask}"</td>

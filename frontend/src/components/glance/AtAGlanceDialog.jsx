@@ -163,7 +163,7 @@ export default function AtAGlanceDialog({ open, onClose }) {
     <Dialog open={open} onClose={onClose} labelledBy="glance-title">
       <div className="flex items-start justify-between gap-3 px-6 pt-[22px] pb-4">
         <div>
-          <h2 id="glance-title" className="font-serif text-[2rem] leading-tight font-normal">
+          <h2 id="glance-title" className="text-[2rem] leading-tight font-semibold tracking-[-0.028em]">
             At a glance
           </h2>
           <p className="text-sm text-ink-2">

@@ -7,3 +7,6 @@ firebase-service-account.json
 *.key
 tests/
 .pytest_cache/
+# Teachers' files uploaded while testing locally
+uploads/
+measure_retrieval.py

@@ -1,0 +1,51 @@
+# Render Blueprint for the Sahayak backend (free plan, no card).
+# Render dashboard > New > Blueprint > pick this repository. Settings marked sync: false are
+# asked for once when the Blueprint is created; their values stay in Render, never in git.
+services:
+  - type: web
+    name: sahayak-api
+    runtime: docker
+    plan: free
+    region: singapore # closest Render region to India
+    dockerContext: ./backend
+    dockerfilePath: ./backend/Dockerfile
+    healthCheckPath: /health
+    # GitHub Actions deploys through the deploy hook after the tests pass, so a broken commit
+    # never goes live. Automatic deploys on every commit are therefore off.
+    autoDeployTrigger: "off"
+    envVars:
+      # --- required ---
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: FIREBASE_SERVICE_ACCOUNT_JSON # base64 -w0 firebase-service-account.json
+        sync: false
+      - key: ALLOWED_ORIGINS # the Cloudflare Pages address, e.g. https://sahayak.pages.dev
+        sync: false
+      - key: FILE_STORAGE # b2 or supabase
+        sync: false
+      # --- uploaded files: fill in the option chosen above, leave the other empty ---
+      - key: B2_KEY_ID
+        sync: false
+      - key: B2_APPLICATION_KEY
+        sync: false
+      - key: B2_BUCKET
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
+      - key: SUPABASE_BUCKET
+        value: materials
+      # --- optional: visual aids and key-problem alert emails ---
+      - key: CLOUDFLARE_ACCOUNT_ID
+        sync: false
+      - key: CLOUDFLARE_API_TOKEN
+        sync: false
+      - key: POLLINATIONS_API_KEY
+        sync: false
+      - key: ALERT_EMAIL_TO
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false

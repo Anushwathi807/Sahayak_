@@ -1,5 +1,6 @@
-# Sahayak API - for Cloud Run, Render or any Docker host.
-FROM python:3.12-slim
+# Sahayak API - for Render, Cloud Run or any Docker host.
+# Pinned to Debian bookworm: newer Debian renamed some of the PDF libraries below.
+FROM python:3.12-slim-bookworm
 
 # C libraries behind WeasyPrint (PDF export) and CairoSVG, plus Noto fonts so Hindi, Marathi
 # and Tamil text renders in exported PDFs (see SETUP.md, section 3).
@@ -13,6 +14,10 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY app ./app
 
-# Cloud Run sets PORT; 8080 is the default elsewhere.
+# Logs appear in the host's log view straight away.
+ENV PYTHONUNBUFFERED=1
+
+# Render and Cloud Run set PORT; 8080 is the default elsewhere. The host's proxy sits in front,
+# so its forwarded headers are trusted for the real client address and https scheme.
 ENV PORT=8080
-CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT}"]
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT} --proxy-headers --forwarded-allow-ips='*'"]

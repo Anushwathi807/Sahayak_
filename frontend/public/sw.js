@@ -1,12 +1,22 @@
 // Sahayak offline support. Keeps the app itself, its fonts and icons, and the API answers a
 // teacher has already seen (their library, saved items, class marks), so these open without
 // internet. Making new content still needs the internet. Registered only in production builds.
-const VERSION = 'v1'
+const VERSION = 'v2'
 const APP_CACHE = `sahayak-app-${VERSION}`
 const API_CACHE = 'sahayak-api' // cleared on sign-out (see AuthContext)
 const API_ORIGIN = new URL(self.location).searchParams.get('api') || ''
 // API answers worth keeping for offline use. Generation (POST) is never cached here.
-const API_PATHS = [/^\/content(\/|$)/, /^\/class-summary$/, /^\/students(\/|$)/, /^\/quizzes$/, /^\/curriculum\/sources$/, /^\/daily-nugget$/]
+const API_PATHS = [
+  /^\/content(\/|$)/,
+  /^\/class-summary$/,
+  /^\/students(\/|$)/,
+  /^\/quizzes$/,
+  /^\/curriculum\/sources$/,
+  /^\/daily-nugget$/,
+  // Library folders, the material list and each material's text (not the original files: too big)
+  /^\/library\/(folders|materials)$/,
+  /^\/library\/materials\/[^/]+$/,
+]
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com']
 
 self.addEventListener('install', (event) => {

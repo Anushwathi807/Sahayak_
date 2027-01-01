@@ -6,8 +6,8 @@ from app.schemas import MaterialReading
 @pytest.fixture(autouse=True)
 def no_gemini(monkeypatch, tmp_path):
     """Descriptions without calling Gemini; uploaded files go to a temporary folder."""
-    import app.library as library
     import app.main as main
+    from app.file_storage import LocalStorage, set_storage
 
     def describe(text):
         return MaterialReading(subject="Science", topics=["Plants"], summary="Notes about plants.", full_text=text)
@@ -17,7 +17,9 @@ def no_gemini(monkeypatch, tmp_path):
 
     monkeypatch.setattr(main, "describe_material_text", describe)
     monkeypatch.setattr(main, "read_material_file", read_file)
-    monkeypatch.setattr(library, "UPLOAD_DIR", str(tmp_path))
+    set_storage(LocalStorage(str(tmp_path)))
+    yield
+    set_storage(None)
 
 
 def _folder(client, name="Science"):
@@ -103,7 +105,34 @@ def test_upload_keeps_the_file_and_a_short_description(client, tmp_path):
     assert client.get(f"/library/materials/{m['id']}").json()["text"] == "Leaves are green."
 
     client.delete(f"/library/materials/{m['id']}")
-    assert not any(tmp_path.rglob("*")) or all(p.is_dir() for p in tmp_path.rglob("*"))
+    assert [p for p in tmp_path.rglob("*") if p.is_file()] == []
+
+
+def test_a_failed_file_store_keeps_the_text_and_says_so(client):
+    from app.file_storage import StorageError, set_storage
+
+    class Broken:
+        def save(self, *a):
+            raise StorageError("down")
+
+    set_storage(Broken())
+    r = client.post("/library/materials/upload", files={"file": ("page.png", b"x" * 10, "image/png")}, data={"use_in_answers": "false"})
+    assert r.status_code == 200 and "could not be stored" in r.json()["file_warning"]
+    assert client.get(f"/library/materials/{r.json()['id']}").json()["text"] == "Leaves are green."
+
+
+def test_daily_download_allowance_gives_a_clear_message(client):
+    from app.file_storage import LocalStorage, StorageQuotaError, set_storage
+
+    m = client.post("/library/materials/upload", files={"file": ("p.png", b"x" * 10, "image/png")}, data={"use_in_answers": "false"}).json()
+
+    class Capped(LocalStorage):
+        def open(self, ref):
+            raise StorageQuotaError("download_cap_exceeded")
+
+    set_storage(Capped("/nonexistent"))
+    r = client.get(f"/library/materials/{m['id']}/file")
+    assert r.status_code == 503 and "resets tomorrow" in r.json()["detail"]
 
 
 def test_typed_material_gets_a_description_and_has_no_file(client):

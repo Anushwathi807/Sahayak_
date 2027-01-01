@@ -56,6 +56,13 @@ ALERT_COOLDOWN_MINUTES = int(os.getenv("ALERT_COOLDOWN_MINUTES", "60"))
 # Reuse a finished result when the same request comes again, for this many days (0 = never reuse).
 CACHE_TTL_DAYS = int(os.getenv("CACHE_TTL_DAYS", "30"))
 
-# Where teachers' uploaded library files are kept. On a hosted server this must be a persistent
-# disk, or files are lost on restart (their text and descriptions stay safe in Firestore).
+# Where teachers' uploaded Library files are kept: local (development), b2 or supabase.
+# See app/file_storage.py. Free hosts wipe their disk, so deployments must use b2 or supabase.
+FILE_STORAGE = os.getenv("FILE_STORAGE", "local").strip().lower()
 UPLOAD_DIR = os.getenv("UPLOAD_DIR", str(Path(__file__).resolve().parent.parent / "uploads"))
+B2_KEY_ID = os.getenv("B2_KEY_ID", "")
+B2_APPLICATION_KEY = os.getenv("B2_APPLICATION_KEY", "")
+B2_BUCKET = os.getenv("B2_BUCKET", "")
+SUPABASE_URL = os.getenv("SUPABASE_URL", "")
+SUPABASE_SERVICE_KEY = os.getenv("SUPABASE_SERVICE_KEY", "")
+SUPABASE_BUCKET = os.getenv("SUPABASE_BUCKET", "materials")

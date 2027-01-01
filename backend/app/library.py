@@ -2,18 +2,19 @@
 
 A material is something the teacher brought: a photo of a textbook page, a PDF, a Word, Excel or
 text file, or typed notes. We keep its text, a short description of what it contains, and the
-original file itself (on the server's disk, under UPLOAD_DIR) so the teacher can open it again.
+original file itself (in the storage chosen by FILE_STORAGE, see file_storage.py) so the teacher
+can open it again.
 Materials can be renamed, edited,
 moved between folders and deleted, and one material or a whole folder can be the source for a
 worksheet. Deleting a folder never deletes its materials unless the teacher asks for that; they
 move to "Not in a folder" instead.
 """
 
+import logging
 import re
 import time
-from pathlib import Path
 
-from app.config import UPLOAD_DIR
+from app.file_storage import FileMissingError, StorageError, get_storage
 from app.firestore_client import db
 from app.roster import NotFoundError
 
@@ -65,30 +66,45 @@ def _material_out(doc, with_text: bool = False) -> dict:
 # ---- original files ----
 
 
-def _file_path(teacher_uid: str, material_id: str) -> Path:
-    # Ids come from Firestore, but never trust them as path pieces.
-    safe = lambda v: re.sub(r"[^A-Za-z0-9_-]", "_", v)  # noqa: E731
-    return Path(UPLOAD_DIR) / safe(teacher_uid) / safe(material_id)
+_log = logging.getLogger("sahayak")
 
 
-def _remove_file(teacher_uid: str, material_id: str) -> None:
-    _file_path(teacher_uid, material_id).unlink(missing_ok=True)
+def _safe(value: str) -> str:
+    return re.sub(r"[^A-Za-z0-9_-]", "_", value)
+
+
+def _file_ref(teacher_uid: str, material_id: str, d: dict) -> str:
+    # Files saved before references were stored sit at "<teacher>/<material>" on local disk.
+    return d.get("file_ref") or f"{_safe(teacher_uid)}/{_safe(material_id)}"
+
+
+def _remove_file(teacher_uid: str, material_id: str, d: dict) -> None:
+    if not d.get("file_type"):
+        return
+    try:
+        get_storage().delete(_file_ref(teacher_uid, material_id, d))
+    except StorageError:
+        # The material is already gone; an orphaned file only costs space, never data.
+        _log.exception("Could not delete the stored file of material %s", material_id)
 
 
 def save_file(teacher_uid: str, material_id: str, data: bytes, *, name: str, mime: str) -> None:
-    path = _file_path(teacher_uid, material_id)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(data)
-    db.collection(_MATERIALS).document(material_id).update({"file_name": name[:200], "file_type": mime, "file_size": len(data)})
+    ref = get_storage().save(f"{_safe(teacher_uid)}/{_safe(material_id)}", data, mime)
+    db.collection(_MATERIALS).document(material_id).update(
+        {"file_name": name[:200], "file_type": mime, "file_size": len(data), "file_ref": ref}
+    )
 
 
-def material_file(teacher_uid: str, material_id: str) -> tuple[Path, str, str]:
-    """(path, mime type, original name) of a material's uploaded file."""
+def material_file(teacher_uid: str, material_id: str) -> tuple[bytes, str, str]:
+    """(bytes, mime type, original name) of a material's uploaded file."""
     d = _owned(_MATERIALS, material_id, teacher_uid).to_dict()
-    path = _file_path(teacher_uid, material_id)
-    if not d.get("file_type") or not path.exists():
+    if not d.get("file_type"):
         raise NotFoundError("This material has no uploaded file.")
-    return path, d["file_type"], d.get("file_name") or "material"
+    try:
+        data = get_storage().open(_file_ref(teacher_uid, material_id, d))
+    except FileMissingError as exc:
+        raise NotFoundError("The uploaded file is no longer stored.") from exc
+    return data, d["file_type"], d.get("file_name") or "material"
 
 
 def _materials(teacher_uid: str) -> list:
@@ -132,7 +148,7 @@ def delete_folder(teacher_uid: str, folder_id: str, delete_materials: bool = Fal
         if m.get("folder_id") == folder_id:
             if delete_materials:
                 m.reference.delete()
-                _remove_file(teacher_uid, m.id)
+                _remove_file(teacher_uid, m.id, m.to_dict())
             else:
                 m.reference.update({"folder_id": None})
     doc.reference.delete()
@@ -223,8 +239,9 @@ def update_material(teacher_uid: str, material_id: str, *, title=None, text=None
 
 
 def delete_material(teacher_uid: str, material_id: str) -> None:
-    _owned(_MATERIALS, material_id, teacher_uid).reference.delete()
-    _remove_file(teacher_uid, material_id)
+    doc = _owned(_MATERIALS, material_id, teacher_uid)
+    doc.reference.delete()
+    _remove_file(teacher_uid, material_id, doc.to_dict())
 
 
 def worksheet_source(teacher_uid: str, material_ids: list[str], folder_id: str | None) -> dict:

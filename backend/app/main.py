@@ -1,15 +1,17 @@
 from datetime import date
 import logging
+from urllib.parse import quote
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.concurrency import run_in_threadpool
-from fastapi.responses import JSONResponse, FileResponse
+from fastapi.responses import JSONResponse
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from app.analytics import log_action
 from app.auth import verify_firebase_token
 from app import content_store, curriculum, library
+from app.file_storage import StorageError, StorageQuotaError
 from app.gen_cache import cached
 from app.config import ALLOWED_ORIGINS
 from app.curriculum import ingest_curriculum_text
@@ -847,18 +849,34 @@ async def library_upload_material(
             topics=reading.topics, summary=reading.summary,
         )
     )
-    library.save_file(uid, material["id"], data, name=file.filename or name, mime=mime)
+    try:
+        await run_in_threadpool(library.save_file, uid, material["id"], data, name=file.filename or name, mime=mime)
+    except StorageError:
+        # The text and description are safe; only the original copy is missing.
+        _log.exception("Could not store the uploaded file for material %s", material["id"])
+        return {**material, "file_warning": "Saved the text and description, but the original file could not be stored. Upload it again to keep a copy."}
     if use_in_answers and reading.full_text.strip():
         _ground_answers(uid, material, reading.full_text, language)
     return {**material, "file_name": file.filename or name, "file_type": mime, "file_size": len(data)}
 
 
 @app.get("/library/materials/{material_id}/file")
-def library_material_file(material_id: str, claims: dict = Depends(verify_firebase_token)):
-    path, mime, name = _library_errors(lambda: library.material_file(claims["user_id"], material_id))
-    return FileResponse(
-        path, media_type=mime, filename=name, content_disposition_type="inline",
-        headers={"Cache-Control": "private, max-age=3600"},
+def library_material_file(material_id: str, claims: dict = Depends(verify_firebase_token)) -> Response:
+    try:
+        data, mime, name = _library_errors(lambda: library.material_file(claims["user_id"], material_id))
+    except StorageQuotaError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Today's free allowance for opening original files is used up. It resets tomorrow; the description and text are still here.",
+        ) from exc
+    except StorageError as exc:
+        raise HTTPException(status_code=503, detail="The file store is not responding. Please try again in a minute.") from exc
+    return Response(
+        data, media_type=mime,
+        headers={
+            "Cache-Control": "private, max-age=3600",
+            "Content-Disposition": f"inline; filename*=UTF-8''{quote(name)}",
+        },
     )
 
 

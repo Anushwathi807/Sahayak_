@@ -1,3 +1,5 @@
+import { wakeServer } from './serverStatus'
+
 export const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:8000'
 
 export class ApiError extends Error {
@@ -25,13 +27,19 @@ async function toError(res) {
     return new ApiError('Your sign-in has expired. Sign out and sign in again.', res.status)
   }
   if (res.status === 413) {
-    return new ApiError('That file is too large. Use a file under 10 MB.', 413)
+    return new ApiError('That file is too large. Use a file under 50 MB.', 413)
   }
   return new ApiError(detail || `The server could not complete this (error ${res.status}).`, res.status)
 }
 
-const UNREACHABLE = 'The Sahayak server is not reachable. Check that the backend is running, then try again.'
+const UNREACHABLE = 'The Sahayak server is not responding. Check your internet connection and try again in a minute.'
 const OFFLINE = 'You are offline. Saved items you opened before still work; making something new needs the internet.'
+
+// Sahayak's own errors are JSON. A 502/503/504 that is not JSON comes from the host's gateway
+// while the backend is asleep or restarting after a deploy.
+function isHostWaking(res) {
+  return [502, 503, 504].includes(res.status) && !(res.headers.get('content-type') || '').includes('application/json')
+}
 
 export const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false
 
@@ -44,14 +52,28 @@ export function createApi(getToken) {
       // Offline with an expired sign-in: saved answers can still come from the offline copy.
       if (!isOffline() || (init.method && init.method !== 'GET')) throw err
     }
-    let res
-    try {
-      res = await fetch(`${API_BASE}${path}`, {
+    const request = () =>
+      fetch(`${API_BASE}${path}`, {
         ...init,
         headers: { ...(init.headers || {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       })
+    let res
+    try {
+      res = await request()
     } catch {
-      throw new ApiError(isOffline() ? OFFLINE : UNREACHABLE, 0)
+      if (isOffline()) throw new ApiError(OFFLINE, 0)
+      res = null
+    }
+    // No answer at all, or the host's own "starting up" page: the backend is asleep or starting.
+    // Wait for it, then send the request once more. The first try never reached Sahayak, so
+    // sending it again cannot make anything twice.
+    if (res === null || isHostWaking(res)) {
+      if (!(await wakeServer())) throw new ApiError(UNREACHABLE, 0)
+      try {
+        res = await request()
+      } catch {
+        throw new ApiError(isOffline() ? OFFLINE : UNREACHABLE, 0)
+      }
     }
     if (!res.ok) throw await toError(res)
     return res

@@ -4,17 +4,38 @@ import { useAuth } from '../../contexts/AuthContext'
 import { areaFor } from '../../lib/nav'
 import { readJSON, writeJSON } from '../../lib/storage'
 import AtAGlanceDialog from '../glance/AtAGlanceDialog'
+import { isLocalServer, wakeServer } from '../../lib/serverStatus'
+import Button from '../ui/Button'
 import { Notice } from '../ui/Feedback'
-import GlobalNav, { SectionNav, useServerOnline } from './GlobalNav'
+import { useServerState } from '../../hooks/useServerState'
+import GlobalNav, { SectionNav } from './GlobalNav'
 import OfflineBanner from './OfflineBanner'
 import TabBar from './TabBar'
 
 function ServerBanner() {
-  const online = useServerOnline()
-  if (online !== false || navigator.onLine === false) return null
+  const state = useServerState()
+  if (navigator.onLine === false || state === 'online' || state === 'unknown') return null
+  if (state === 'waking') {
+    return (
+      <Notice tone="info" className="mb-6">
+        Sahayak is starting up. After a quiet spell this takes about a minute; anything you asked for
+        carries on by itself.
+      </Notice>
+    )
+  }
   return (
-    <Notice tone="error" className="mb-6">
-      The Sahayak server is not reachable. Start the backend, then refresh this page.
+    <Notice
+      tone="error"
+      className="mb-6"
+      action={
+        <Button size="sm" variant="secondary" icon="refresh" onClick={() => wakeServer()}>
+          Try again
+        </Button>
+      }
+    >
+      {isLocalServer
+        ? 'The Sahayak server is not reachable. Start the backend, then try again.'
+        : 'The Sahayak server is not responding. Check your internet connection, then try again.'}
     </Notice>
   )
 }

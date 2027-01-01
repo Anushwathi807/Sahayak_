@@ -2,23 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
 import { useTeacher } from '../../contexts/TeacherContext'
-import { checkHealth } from '../../lib/api'
 import { LANGUAGES, formatGrades } from '../../lib/constants'
 import { cx } from '../../lib/cx'
 import { AREAS, SETTINGS, isCurrent } from '../../lib/nav'
 import BrandMark, { Wordmark } from '../ui/BrandMark'
 import Icon from '../ui/Icon'
-
-export function useServerOnline() {
-  const [online, setOnline] = useState(null)
-  useEffect(() => {
-    const check = () => checkHealth().then(setOnline)
-    check()
-    window.addEventListener('focus', check)
-    return () => window.removeEventListener('focus', check)
-  }, [])
-  return online
-}
+import { useServerOnline } from '../../hooks/useServerState'
 
 function useDismiss(open, setOpen, ref) {
   useEffect(() => {

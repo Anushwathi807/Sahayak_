@@ -61,8 +61,9 @@ POLLINATIONS_IMAGE_MODEL = os.getenv("POLLINATIONS_IMAGE_MODEL", "zimage")
 
 # Frontend addresses allowed to call the API, comma-separated (add your deployed site here).
 # 5173 is the React dev server, 4173 the local production preview (npm run preview).
+# Browsers send origins without a trailing slash, so "https://x.pages.dev/" would never match.
 ALLOWED_ORIGINS = [
-    origin.strip()
+    origin.strip().rstrip("/")
     for origin in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173,http://localhost:4173").split(",")
     if origin.strip()
 ]

@@ -1,5 +1,7 @@
 from datetime import date
 import logging
+import time
+import threading
 from urllib.parse import quote
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -11,7 +13,8 @@ from pydantic import BaseModel, Field
 from app.analytics import log_action
 from app.auth import verify_firebase_token
 from app import content_store, curriculum, library
-from app.file_storage import StorageError, StorageQuotaError
+from app import config
+from app.file_storage import StorageError, StorageQuotaError, get_storage
 from app.gen_cache import cached
 from app.config import ALLOWED_ORIGINS
 from app.curriculum import ingest_curriculum_text
@@ -128,8 +131,34 @@ app.add_middleware(
 )
 
 
-@app.get("/health")
+_KEEP_ALIVE_SECONDS = 6 * 3600
+_keep_alive = {"last": 0.0, "running": False}
+_keep_alive_lock = threading.Lock()
+
+
+def _touch_file_storage() -> None:
+    try:
+        get_storage().ping()
+    except Exception:
+        _log.exception("Keep-alive call to file storage failed")
+    finally:
+        with _keep_alive_lock:
+            _keep_alive["running"] = False
+
+
+# HEAD too: uptime monitors often check with HEAD, and a 405 would count as "down".
+@app.api_route("/health", methods=["GET", "HEAD"])
 def health():
+    """Instant. Uptime monitors call this every few minutes, which keeps Render awake. A free
+    Supabase project pauses after a week without activity, so when files live there this also
+    touches Supabase, in the background, at most every few hours."""
+    if config.FILE_STORAGE == "supabase":
+        with _keep_alive_lock:
+            due = not _keep_alive["running"] and time.time() - _keep_alive["last"] > _KEEP_ALIVE_SECONDS
+            if due:
+                _keep_alive.update(last=time.time(), running=True)
+        if due:
+            threading.Thread(target=_touch_file_storage, daemon=True).start()
     return {"status": "ok"}
 
 

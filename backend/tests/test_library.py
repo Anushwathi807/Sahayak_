@@ -151,3 +151,31 @@ def test_a_50mb_pdf_is_accepted_and_stored(client, tmp_path):
     r = client.post("/library/materials/upload", files={"file": ("book.pdf", data, "application/pdf")}, data={"use_in_answers": "false"})
     assert r.status_code == 200 and r.json()["file_size"] == len(data) and r.json()["source"] == "pdf"
     assert client.get(f"/library/materials/{r.json()['id']}/file").content == data
+
+
+def test_health_answers_head_and_keeps_supabase_awake_at_most_every_few_hours(client, monkeypatch):
+    import time as _time
+
+    import app.main as main
+    from app.file_storage import set_storage
+
+    pings = []
+
+    class Fake:
+        def ping(self):
+            pings.append(1)
+
+    set_storage(Fake())
+    monkeypatch.setattr(main.config, "FILE_STORAGE", "supabase")
+    monkeypatch.setitem(main._keep_alive, "last", 0.0)
+    assert client.head("/health").status_code == 200
+    for _ in range(5):
+        assert client.get("/health").json() == {"status": "ok"}
+    _time.sleep(0.2)  # the ping runs in the background
+    assert len(pings) == 1
+
+    monkeypatch.setattr(main.config, "FILE_STORAGE", "b2")
+    monkeypatch.setitem(main._keep_alive, "last", 0.0)
+    client.get("/health")
+    _time.sleep(0.1)
+    assert len(pings) == 1  # only Supabase needs keeping awake

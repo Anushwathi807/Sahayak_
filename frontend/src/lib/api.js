@@ -92,6 +92,9 @@ export function createApi(getToken) {
     async upload(path, formData) {
       return (await send(path, { method: 'POST', body: formData })).json()
     },
+    async getBlob(path) {
+      return (await send(path)).blob()
+    },
     async download(path, body) {
       const res = await send(path, {
         method: 'POST',

@@ -37,7 +37,7 @@ export default function SavedPages({ version }) {
   }
 
   return (
-    <Sheet title="Saved textbook pages" description="Answers from Ask Sahayak draw only on your own saved pages." bodyClassName="py-2">
+    <Sheet title="Used in Ask Sahayak answers" description="Pages and materials Ask Sahayak follows when it answers. Removing one here keeps it in your folders." bodyClassName="py-2">
       {error && (
         <div className="px-5 py-3">
           <Notice tone="error" action={!pages && <Button size="sm" variant="secondary" onClick={load}>Try again</Button>}>
@@ -52,7 +52,7 @@ export default function SavedPages({ version }) {
       )}
       {pages && pages.length === 0 && (
         <div className="px-5 py-2">
-          <EmptyState title="No pages saved yet">Scan a page above and choose Save to my curriculum.</EmptyState>
+          <EmptyState title="No pages saved yet">Add a material above with \u201cUse it in Ask Sahayak answers\u201d ticked.</EmptyState>
         </div>
       )}
       {pages && pages.length > 0 && (

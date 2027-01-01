@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 
 from dotenv import load_dotenv
 
@@ -11,6 +12,19 @@ FIREBASE_SERVICE_ACCOUNT_PATH = os.getenv(
     "FIREBASE_SERVICE_ACCOUNT_PATH", "firebase-service-account.json"
 )
 EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "gemini-embedding-2")
+# Tried in order when the main model answers "high demand" (Google-side overload, 503).
+FALLBACK_MODELS = [
+    m.strip()
+    for m in os.getenv("FALLBACK_MODELS", "gemini-3.1-flash-lite,gemini-2.5-flash-lite,gemini-3.5-flash").split(",")
+    if m.strip()
+]
+# Marking handwriting needs a stronger reader than everyday writing.
+MARKING_MODEL = os.getenv("MARKING_MODEL", "gemini-3.5-flash")
+# Read-aloud and voice input for languages a device has no voice for.
+TTS_MODEL = os.getenv("TTS_MODEL", "gemini-3.8-flash-lite-tts")
+TRANSCRIBE_MODEL = os.getenv("TRANSCRIBE_MODEL", "gemini-3.5-transcribe")
+# How many AI requests may run at the same time (parallel worksheet sections, plan grades).
+GEMINI_CONCURRENCY = int(os.getenv("GEMINI_CONCURRENCY", "4"))
 
 # Illustrations for visual aids come from Cloudflare Workers AI (free daily allowance).
 CLOUDFLARE_ACCOUNT_ID = os.getenv("CLOUDFLARE_ACCOUNT_ID", "")
@@ -41,3 +55,7 @@ ALERT_COOLDOWN_MINUTES = int(os.getenv("ALERT_COOLDOWN_MINUTES", "60"))
 
 # Reuse a finished result when the same request comes again, for this many days (0 = never reuse).
 CACHE_TTL_DAYS = int(os.getenv("CACHE_TTL_DAYS", "30"))
+
+# Where teachers' uploaded library files are kept. On a hosted server this must be a persistent
+# disk, or files are lost on restart (their text and descriptions stay safe in Firestore).
+UPLOAD_DIR = os.getenv("UPLOAD_DIR", str(Path(__file__).resolve().parent.parent / "uploads"))

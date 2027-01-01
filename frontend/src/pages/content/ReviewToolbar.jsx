@@ -3,7 +3,7 @@ import Button from '../../components/ui/Button'
 import { Input, Select } from '../../components/ui/Field'
 import { LANGUAGES } from '../../lib/constants'
 
-export default function ReviewToolbar({ busy, language, speaking, onSimplify, onTranslate, onEdit, onRegenerate, onSpeak, onCopy, copied }) {
+export default function ReviewToolbar({ busy, language, speaking, preparing, onSimplify, onTranslate, onEdit, onRegenerate, onSpeak, onCopy, copied }) {
   const [chosen, setTarget] = useState('')
   const target = chosen && chosen !== language ? chosen : LANGUAGES.find((l) => l.value !== language).value
   const [editing, setEditing] = useState(false)
@@ -55,7 +55,7 @@ export default function ReviewToolbar({ busy, language, speaking, onSimplify, on
         <span className="h-7 w-px bg-rule max-sm:hidden" aria-hidden="true" />
         <div role="group" aria-label="Use" className="flex flex-wrap items-center gap-2">
           <Button variant="secondary" size="sm" icon={speaking ? 'stop_circle' : 'volume_up'} onClick={onSpeak}>
-            {speaking ? 'Stop' : 'Read aloud'}
+            {preparing ? 'Preparing audio' : speaking ? 'Stop' : 'Read aloud'}
           </Button>
           <Button variant="secondary" size="sm" icon={copied ? 'check' : 'content_copy'} onClick={onCopy}>
             {copied ? 'Copied' : 'Copy'}

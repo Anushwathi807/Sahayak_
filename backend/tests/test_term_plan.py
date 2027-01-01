@@ -61,3 +61,44 @@ def test_endpoint(client):
     bad = client.post("/term-plan", json={"start_date": "2027-06-12", "end_date": "2027-06-07",
                                           "subjects": [{"name": "EVS", "periods_per_week": 6, "chapters": [{"title": "x"}]}]})
     assert bad.status_code == 422
+
+
+def test_saturday_rule_events_and_exam_timetable():
+    from app.schemas import TermPlanRequest
+    from app.term_plan import build_term_plan
+
+    req = TermPlanRequest.model_validate({
+        "start_date": "2027-07-01", "end_date": "2027-07-31", "school_days": [0, 1, 2, 3, 4, 5],
+        "saturday_rule": "second",
+        "events": [
+            {"name": "Sports day", "start": "2027-07-03", "no_teaching": True},
+            {"name": "Parents meeting", "start": "2027-07-10", "no_teaching": False},
+        ],
+        "exams": [{"name": "Unit test", "start": "2027-07-26", "end": "2027-07-27"}],
+        "revision_days": 1,
+        "subjects": [
+            {"name": "Maths", "periods_per_week": 6, "chapters": [{"title": "Numbers"}]},
+            {"name": "Science", "periods_per_week": 6, "chapters": [{"title": "Plants"}]},
+            {"name": "English", "periods_per_week": 6, "chapters": [{"title": "Poems"}]},
+        ],
+    })
+    plan = build_term_plan(req)
+    events = [e for w in plan.weeks for e in w.events]
+    assert "Sat 10: Second Saturday (holiday)" in events  # a classes-continue event does not undo it
+    assert "Sat 3: Sports day (school event, no classes)" in events
+    assert plan.events_count == 1
+    table = plan.exam_timetables[0]
+    assert [p.subjects for p in table.papers] == [["Maths", "Science"], ["English"]]
+    assert any("papers share a day" in w for w in plan.warnings)
+    assert table.revision and table.revision[0].subjects
+
+
+def test_public_holidays_cover_published_years_only():
+    from datetime import date
+
+    from app.school_calendar import public_holidays
+
+    got = public_holidays(date(2027, 1, 1), date(2028, 3, 31))
+    names = {h["name"] for h in got["holidays"] if h["kind"] == "gazetted"}
+    assert "Republic Day" in names
+    assert got["missing_years"] == [2028]

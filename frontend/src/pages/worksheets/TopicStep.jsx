@@ -1,11 +1,15 @@
 import { useState } from 'react'
-import Button, { ButtonLink } from '../../components/ui/Button'
+import Button from '../../components/ui/Button'
+import { Notice } from '../../components/ui/Feedback'
 import { Field, Input, TextArea } from '../../components/ui/Field'
 import Sheet from '../../components/ui/Sheet'
 import TopicInput from '../../components/ui/TopicInput'
+import LibraryPicker from './LibraryPicker'
 
 export default function TopicStep({ form, update, onNext }) {
   const [errors, setErrors] = useState({})
+  const [picking, setPicking] = useState(false)
+  const [picked, setPicked] = useState('')
 
   const next = (e) => {
     e.preventDefault()
@@ -17,8 +21,25 @@ export default function TopicStep({ form, update, onNext }) {
   }
 
   return (
-    <Sheet title="What is the worksheet about?" description="Type the topic, or scan a textbook page in the Library to fill this in.">
+    <Sheet title="What is the worksheet about?" description="Type the topic, or fill it in from the textbook pages and notes in your Library.">
       <form onSubmit={next} className="flex max-w-2xl flex-col gap-5">
+        {picking ? (
+          <LibraryPicker
+            onClose={() => setPicking(false)}
+            onPicked={(src) => {
+              update({ subject: src.subject, topics: src.topics, summary: src.summary })
+              setPicked(`Filled in from ${src.materials.slice(0, 3).join(', ')}${src.materials.length > 3 ? ` and ${src.materials.length - 3} more` : ''}.${src.trimmed ? ' Long materials were shortened to fit.' : ''}`)
+              setPicking(false)
+            }}
+          />
+        ) : (
+          <div>
+            <Button variant="secondary" icon="folder_open" onClick={() => setPicking(true)}>
+              Choose material from Library
+            </Button>
+          </div>
+        )}
+        {picked && <Notice tone="success">{picked} Check the details below, then continue.</Notice>}
         <Field label="Subject" error={errors.subject}>
           {({ id, describedBy, invalid }) => (
             <Input
@@ -37,7 +58,7 @@ export default function TopicStep({ form, update, onNext }) {
             <TextArea
               id={id}
               aria-describedby={describedBy}
-              rows={4}
+              rows={form.summary.length > 400 ? 10 : 4}
               value={form.summary}
               onChange={(e) => update({ summary: e.target.value })}
               placeholder="For example: Plants make their food in the leaves using sunlight, water and air."
@@ -48,9 +69,6 @@ export default function TopicStep({ form, update, onNext }) {
           <Button type="submit" icon="arrow_forward">
             Next: grades and language
           </Button>
-          <ButtonLink to="/library" variant="secondary" icon="upload_file">
-            Scan a textbook page instead
-          </ButtonLink>
         </div>
       </form>
     </Sheet>

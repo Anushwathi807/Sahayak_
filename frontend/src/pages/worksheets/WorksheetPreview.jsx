@@ -4,6 +4,7 @@ import { Notice } from '../../components/ui/Feedback'
 import { useAuth } from '../../contexts/AuthContext'
 import { saveBlob } from '../../lib/api'
 import { cx } from '../../lib/cx'
+import { printPdf } from '../../lib/printPdf'
 
 function AnswerLines({ count }) {
   return (
@@ -87,6 +88,19 @@ export default function WorksheetPreview({ worksheets, subject, onEditMix, onSta
     }
   }
 
+  const print = async (answers) => {
+    const key = `print-${answers}`
+    setDownloading(key)
+    setError('')
+    try {
+      await printPdf(() => api.download(`/export/worksheet/pdf?answers=${answers}`, sheet))
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setDownloading('')
+    }
+  }
+
   if (!sheet) {
     return <Notice tone="error">No worksheets came back. Go back and try again.</Notice>
   }
@@ -128,6 +142,12 @@ export default function WorksheetPreview({ worksheets, subject, onEditMix, onSta
 
       <div className="flex flex-wrap items-center gap-2 rounded-md border border-rule bg-sheet px-4 py-3 print:hidden">
         <span className="mr-2 text-sm font-semibold">Grade {sheet.grade}:</span>
+        <Button variant="secondary" size="sm" icon="print" onClick={() => print(false)} loading={downloading === 'print-false'} loadingLabel="Preparing">
+          Print worksheet
+        </Button>
+        <Button variant="secondary" size="sm" icon="print" onClick={() => print(true)} loading={downloading === 'print-true'} loadingLabel="Preparing">
+          Print answer key
+        </Button>
         <Button size="sm" icon="picture_as_pdf" onClick={() => download('pdf', false)} loading={downloading === 'pdf-false'}>
           Worksheet PDF
         </Button>

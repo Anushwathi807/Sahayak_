@@ -1,4 +1,5 @@
 from datetime import date
+from typing import Literal
 from enum import Enum
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -65,6 +66,17 @@ class TextbookPageResult(BaseModel):
         "the original wording as closely as possible (not a summary). Used to ground future "
         "answers in the actual textbook content."
     )
+
+
+class MaterialReading(BaseModel):
+    subject: str = Field(description="The school subject, e.g. Science, Maths, Tamil, Social Science")
+    topics: list[str] = Field(description="Up to 6 key topics, as short phrases")
+    summary: str = Field(
+        description="What this material contains, in 2 or 3 short plain sentences a teacher can "
+        "scan in seconds: the kind of material (textbook chapter, notes, question paper, worksheet, "
+        "chart), the grade if visible, and what it covers"
+    )
+    full_text: str = Field(description="Faithful transcription of the main text, in its own language")
 
 
 class CurriculumIngestRequest(BaseModel):
@@ -540,7 +552,12 @@ class ContentEntry(ContentSummary):
 
 
 class DailyNuggetDraft(BaseModel):
-    fact: str = Field(description="A short, interesting 'did you know?' fact, 1-3 sentences")
+    subject: str = Field(description="The school subject the fact belongs to, in the requested language, e.g. 'Science'")
+    fact: str = Field(
+        description="2-3 complete sentences: the true, surprising fact, then why it happens or why it matters. "
+        "Every sentence finished; no trailing ellipsis."
+    )
+    question: str = Field(description="One short question the teacher can ask the class about the fact")
 
 
 class DailyNuggetResult(BaseModel):
@@ -548,6 +565,8 @@ class DailyNuggetResult(BaseModel):
     grade: int
     language: Language
     date: str
+    subject: str = ""
+    question: str = ""
 
 
 # --- Term and exam planner -------------------------------------------------------------------
@@ -583,6 +602,12 @@ class TermEvent(BaseModel):
         return self
 
 
+class SchoolEvent(TermEvent):
+    """A school event (sports day, parents' meeting, annual day). It may or may not stop teaching."""
+
+    no_teaching: bool = Field(default=True, description="True if no regular classes happen that day")
+
+
 class TermPlanRequest(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
@@ -591,7 +616,10 @@ class TermPlanRequest(BaseModel):
     end_date: date
     # 0 = Monday ... 6 = Sunday. Most schools in India also work on Saturday.
     school_days: list[int] = Field(default_factory=lambda: [0, 1, 2, 3, 4, 5])
+    # Saturdays off by rule: none, second (2nd of each month) or second_fourth.
+    saturday_rule: Literal["none", "second", "second_fourth"] = "none"
     holidays: list[TermEvent] = Field(default_factory=list)
+    events: list[SchoolEvent] = Field(default_factory=list)
     exams: list[TermEvent] = Field(default_factory=list)
     revision_days: int = Field(default=3, ge=0, le=15, description="School days kept for revision before each exam")
     subjects: list[TermSubject] = Field(min_length=1, max_length=20)
@@ -636,12 +664,26 @@ class SubjectSummary(BaseModel):
     chapters: list[ChapterSchedule]
 
 
+class ExamPaper(BaseModel):
+    day: date
+    subjects: list[str]
+
+
+class ExamTimetable(BaseModel):
+    exam: str
+    papers: list[ExamPaper]
+    revision: list[ExamPaper] = Field(default_factory=list, description="Which subjects to revise on each revision day")
+
+
 class TermPlanResult(BaseModel):
     title: str
     weeks: list[TermWeek]
     subjects: list[SubjectSummary]
     teaching_days: int
     warnings: list[str]
+    exam_timetables: list[ExamTimetable] = Field(default_factory=list)
+    holidays_count: int = 0
+    events_count: int = 0
 
 
 # --- Parent messages ---------------------------------------------------------------------------
@@ -742,6 +784,14 @@ class WordMiscue(BaseModel):
     kind: str = Field(description="substituted, skipped or added")
 
 
+class MarkedWord(BaseModel):
+    """One passage word as the child read it, for the marked-up passage the teacher sees."""
+
+    word: str = Field(description="The word as printed in the passage")
+    status: str = Field(description="correct, substituted or skipped")
+    said: str = Field(default="", description="What the child said instead, for substituted words")
+
+
 class ReadingCheckResult(BaseModel):
     id: str | None = None
     student_id: str | None = None
@@ -754,4 +804,5 @@ class ReadingCheckResult(BaseModel):
     duration_seconds: float
     level: ReadingLevel
     miscues: list[WordMiscue]
+    marked: list[MarkedWord] = Field(default_factory=list)
     created_at: int | None = Field(default=None, description="Milliseconds since epoch")

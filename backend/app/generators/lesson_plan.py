@@ -1,10 +1,12 @@
+from concurrent.futures import ThreadPoolExecutor
+
 from app.gemini_client import generate_structured
 from app.readability import is_appropriate
 from app.rotation import assign_activities_for_slot, sort_by_weekday
-from app.schemas import DayPlan, DayPlanEntry, DayPlanInput, Language, LessonPlanResult, WeekContentDraftBatch
+from app.schemas import DayPlan, DayPlanEntry, DayPlanInput, Language, LessonPlanResult, DayContentDraft, WeekContentDraftBatch
 from app.text_validation import is_text_valid
 
-_MAX_ATTEMPTS = 3
+_MAX_ATTEMPTS = 2
 
 _SYSTEM_INSTRUCTION = """You are Sahayak, an AI teaching assistant for multi-grade classrooms in
 rural India. You are planning ONE grade's activities for a set of (day, subject) slots chosen by
@@ -41,22 +43,25 @@ def _generate_grade_plan(grade: int, language: Language, slots: list[dict]) -> l
     )
     prompt = f"Grade: {grade}\nLanguage: {language.value}\nSlots to plan (in order):\n{slot_lines}"
 
+    best: list = []
     for _ in range(_MAX_ATTEMPTS):
         batch = generate_structured(
             contents=prompt,
             system_instruction=_SYSTEM_INSTRUCTION,
             schema=WeekContentDraftBatch,
         )
-        if len(batch.days) == len(slots) and all(
-            _draft_is_valid(d, language, grade) for d in batch.days
-        ):
-            return batch.days
+        days = list(batch.days)
+        if len(days) == len(slots) and all(_draft_is_valid(d, language, grade) for d in days):
+            return days
+        if len(days) >= len(best):
+            best = days
 
-    # Best effort: pad/truncate whatever came back last rather than fail the whole plan.
-    days = list(batch.days)
-    while len(days) < len(slots):
-        days.append(days[-1] if days else None)
-    return days[: len(slots)]
+    # Best effort: pad/truncate whatever came back rather than fail the whole plan.
+    if not best:
+        best = [DayContentDraft(description="")]
+    while len(best) < len(slots):
+        best.append(best[-1])
+    return best[: len(slots)]
 
 
 def generate_lesson_plan(day_plan: list[DayPlanInput], language: Language) -> LessonPlanResult:
@@ -84,9 +89,13 @@ def generate_lesson_plan(day_plan: list[DayPlanInput], language: Language) -> Le
     for slot in flat_slots:
         slots_by_grade.setdefault(slot["grade"], []).append(slot)
 
-    content_by_grade = {
-        grade: _generate_grade_plan(grade, language, slots) for grade, slots in slots_by_grade.items()
-    }
+    # Grades are independent: plan them side by side (the shared gate keeps the request rate safe).
+    with ThreadPoolExecutor(max_workers=max(1, min(4, len(slots_by_grade)))) as pool:
+        futures = {
+            grade: pool.submit(_generate_grade_plan, grade, language, slots)
+            for grade, slots in slots_by_grade.items()
+        }
+        content_by_grade = {grade: future.result() for grade, future in futures.items()}
 
     # Track how many slots we've already consumed per grade, to pull the matching draft as we
     # walk the flat slot list again in the same order used to build slots_by_grade.

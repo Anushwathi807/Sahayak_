@@ -18,6 +18,7 @@ from app.readability import is_appropriate
 from app.roster import _get_owned_doc
 from app.schemas import (
     Language,
+    MarkedWord,
     ReadingCheckResult,
     ReadingLevel,
     ReadingPassage,
@@ -80,8 +81,18 @@ def generate_passage(grade: int, language: Language, topic: str = "") -> Reading
     return ReadingPassage(title=draft.title.strip(), text=text, grade=grade, language=language, word_count=len(_words(text)))
 
 
+def _display_words(text: str) -> list[str]:
+    """The passage words as printed (with their punctuation), one for each word in _words(text)."""
+    text = unicodedata.normalize("NFC", text).replace("।", "। ").replace("॥", "॥ ")
+    return [t for t in text.split() if _words(t)]
+
+
 def score_reading(passage: str, transcript: str, duration_seconds: float) -> dict:
     expected, said = _words(passage), _words(transcript)
+    shown = _display_words(passage)
+    if len(shown) != len(expected):  # unusual spacing: fall back to the compared form
+        shown = expected
+    marked: list[MarkedWord] = [MarkedWord(word=w, status="correct") for w in shown]
     matcher = difflib.SequenceMatcher(a=expected, b=said, autojunk=False)
     correct = 0
     miscues: list[WordMiscue] = []
@@ -90,11 +101,17 @@ def score_reading(passage: str, transcript: str, duration_seconds: float) -> dic
             correct += a2 - a1
         elif op == "replace":
             exp, got = expected[a1:a2], said[b1:b2]
+            for k in range(a1, a2):
+                j = k - a1
+                marked[k].status = "substituted" if j < len(got) else "skipped"
+                marked[k].said = got[j] if j < len(got) else ""
             for i in range(max(len(exp), len(got))):
                 e = exp[i] if i < len(exp) else ""
                 s = got[i] if i < len(got) else ""
                 miscues.append(WordMiscue(expected=e, said=s, kind="substituted" if e and s else ("skipped" if e else "added")))
         elif op == "delete":
+            for k in range(a1, a2):
+                marked[k].status = "skipped"
             miscues.extend(WordMiscue(expected=w, said="", kind="skipped") for w in expected[a1:a2])
         elif op == "insert":
             miscues.extend(WordMiscue(expected="", said=w, kind="added") for w in said[b1:b2])
@@ -112,6 +129,7 @@ def score_reading(passage: str, transcript: str, duration_seconds: float) -> dic
         "words_correct_per_minute": round(correct / minutes, 1),
         "level": level,
         "miscues": miscues[:60],
+        "marked": marked,
     }
 
 

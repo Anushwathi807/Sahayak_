@@ -140,20 +140,9 @@ def update_quiz(
     grade: int | None = None,
 ) -> Quiz:
     doc = _get_owned_doc(_QUIZZES, quiz_id, teacher_uid)
-    if grade is not None and grade != doc.get("grade"):
-        # Marks are entered for the students of the quiz's grade; moving a marked quiz to
-        # another grade would attach those marks to the wrong class.
-        has_marks = (
-            db.collection(_ATTEMPTS)
-            .where("quiz_id", "==", quiz_id)
-            .where("teacher_uid", "==", teacher_uid)
-            .limit(1)
-            .get()
-        )
-        if has_marks:
-            raise ConflictError(
-                "This quiz already has marks, so its grade cannot change. Delete its marks first."
-            )
+    # A wrong grade is a common slip. Changing it never touches the marks: each mark stays with
+    # its student, and the marks table also lists anyone already marked on this quiz, so the
+    # teacher can see and fix them. Changing the grade back restores the original view exactly.
     changes = {
         k: v for k, v in {"title": title, "subject": subject, "grade": grade}.items() if v is not None
     }

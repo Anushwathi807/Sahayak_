@@ -97,14 +97,14 @@ export default function ReadingCheckPage() {
     setResult(null)
   }
 
-  const makePassage = async () => {
+  const makePassage = async (level = grade) => {
     setMaking(true)
     setError('')
     try {
-      const res = await api.post('/reading/passage', { grade, language, topic: topic.trim() })
+      const res = await api.post('/reading/passage', { grade: level, language, topic: topic.trim() })
       setPassage({ title: res.title, text: res.text })
       setResult(null)
-      addContent('reading_passage', { grade, language, topic: topic.trim() }, res)
+      addContent('reading_passage', { grade: level, language, topic: topic.trim() }, res)
     } catch (err) {
       setError(err.message)
     } finally {
@@ -219,7 +219,7 @@ export default function ReadingCheckPage() {
                 <Field label="Topic (optional)" className="min-w-[220px] flex-1">
                   {({ id }) => <Input id={id} value={topic} placeholder="For example: the village market" onChange={(e) => setTopic(e.target.value)} />}
                 </Field>
-                <Button variant="secondary" icon="auto_awesome" onClick={makePassage} loading={making} loadingLabel="Writing">
+                <Button variant="secondary" icon="auto_awesome" onClick={() => makePassage()} loading={making} loadingLabel="Writing">
                   Write a passage
                 </Button>
               </div>
@@ -281,7 +281,22 @@ export default function ReadingCheckPage() {
 
           {result && (
             <Sheet title="Result" description={studentId ? `Saved to ${student?.name}'s record.` : 'Not saved: no student was chosen.'}>
-              <ReadingResult result={result} />
+              <ReadingResult
+                result={result}
+                language={language}
+                grade={grade}
+                busy={making}
+                onPractiseAgain={() => {
+                  setResult(null)
+                  discardRecording()
+                  window.scrollTo({ top: 0, behavior: 'smooth' })
+                }}
+                onChangeLevel={(next) => {
+                  setGrade(next)
+                  discardRecording()
+                  makePassage(next)
+                }}
+              />
             </Sheet>
           )}
 

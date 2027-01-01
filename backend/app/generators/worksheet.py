@@ -1,3 +1,5 @@
+from concurrent.futures import ThreadPoolExecutor
+
 from app.diagrams import render_cycle_diagram
 from app.gemini_client import generate_structured
 from app.readability import is_appropriate
@@ -13,7 +15,7 @@ from app.schemas import (
 )
 from app.text_validation import is_text_valid
 
-_MAX_BUCKET_ATTEMPTS = 3
+_MAX_BUCKET_ATTEMPTS = 2
 
 _BASE_INSTRUCTION = """You are Sahayak, an AI teaching assistant for multi-grade classrooms in
 rural India. You are given the subject, key topics, and a summary of a textbook page. Generate
@@ -102,26 +104,32 @@ def _draft_is_valid(draft: WorksheetQuestionDraft, qtype: QuestionType, language
     return True
 
 
-def _generate_bucket(
+# Large sections are asked for in chunks: a reply of 10 questions comes back fast and whole,
+# while one reply of 40 is slow and more likely to be cut short.
+_CHUNK = 10
+
+
+def _generate_chunk(
     subject: str,
     topics: list[str],
     summary: str,
     grade: int,
     language: Language,
-    spec_item: WorksheetSpecItem,
-) -> list[WorksheetQuestion]:
-    system_instruction = _BASE_INSTRUCTION + _TYPE_INSTRUCTIONS[spec_item.type]
-
-    # Readability is a soft preference: we always prefer simple-enough drafts, but if every
-    # attempt comes back slightly too complex for the grade (e.g. long_answer at grade 1),
-    # we fall back to the best structurally-valid drafts rather than returning nothing.
+    qtype: QuestionType,
+    count: int,
+    avoid: list[str],
+) -> list[WorksheetQuestionDraft]:
+    """Up to `count` valid questions of one type. Readability is a soft preference: simpler
+    drafts come first, but a draft that is only slightly hard for the grade is kept rather than
+    asking again (each extra request costs the teacher seconds)."""
+    system_instruction = _BASE_INSTRUCTION + _TYPE_INSTRUCTIONS[qtype]
     readable: list[WorksheetQuestionDraft] = []
     fallback: list[WorksheetQuestionDraft] = []
     for _ in range(_MAX_BUCKET_ATTEMPTS):
-        remaining = spec_item.count - len(readable)
+        remaining = count - len(readable) - len(fallback)
         if remaining <= 0:
             break
-
+        seen = avoid + [d.question for d in readable + fallback]
         prompt = (
             f"Subject: {subject}\n"
             f"Topics: {', '.join(topics)}\n"
@@ -130,29 +138,63 @@ def _generate_bucket(
             f"Language: {language.value}\n"
             f"Number of questions to generate: {remaining}"
         )
+        if seen:
+            prompt += "\nDo not repeat or rephrase these questions already on the worksheet:\n" + "\n".join(
+                f"- {q}" for q in seen[-40:]
+            )
         batch = generate_structured(
             contents=prompt,
             system_instruction=system_instruction,
             schema=QuestionDraftBatch,
         )
         for d in batch.questions:
-            if not _draft_is_valid(d, spec_item.type, language):
+            if not _draft_is_valid(d, qtype, language):
                 continue
-            if is_appropriate(d.question, grade):
-                readable.append(d)
-            else:
-                fallback.append(d)
+            (readable if is_appropriate(d.question, grade) else fallback).append(d)
+    return (readable + fallback)[:count]
 
-    collected = (readable + fallback)[: spec_item.count]
 
+def _to_questions(drafts: list[WorksheetQuestionDraft], spec_item: WorksheetSpecItem) -> list[WorksheetQuestion]:
     questions = []
-    for draft in collected:
+    for draft in drafts:
         data = draft.model_dump()
         if spec_item.type == QuestionType.DIAGRAM_BASED:
             stage_tuples = [(s.label, s.icon) for s in draft.diagram_stages]
             data["diagram_svg"] = render_cycle_diagram(stage_tuples, draft.diagram_hidden_index)
         questions.append(WorksheetQuestion(type=spec_item.type, marks=spec_item.marks, **data))
     return questions
+
+
+def _generate_bucket(
+    subject: str,
+    topics: list[str],
+    summary: str,
+    grade: int,
+    language: Language,
+    spec_item: WorksheetSpecItem,
+) -> list[WorksheetQuestion]:
+    """All the questions of one section, made chunk by chunk so later chunks avoid repeats."""
+    drafts: list[WorksheetQuestionDraft] = []
+    while len(drafts) < spec_item.count:
+        want = min(_CHUNK, spec_item.count - len(drafts))
+        got = _generate_chunk(
+            subject, topics, summary, grade, language, spec_item.type, want, [d.question for d in drafts]
+        )
+        if not got:
+            break  # e.g. no cyclical process in the topics for a diagram question
+        drafts.extend(got)
+    return _to_questions(drafts[: spec_item.count], spec_item)
+
+
+def _sheet(subject: str, grade: int, language: Language, questions: list[WorksheetQuestion]) -> GradeWorksheet:
+    return GradeWorksheet(
+        grade=grade,
+        title=f"{subject} Worksheet",
+        instructions="Answer all questions. Marks for each question are shown in brackets.",
+        questions=questions,
+        total_marks=sum(q.marks for q in questions),
+        language=language,
+    )
 
 
 def _generate_one_grade(
@@ -166,16 +208,7 @@ def _generate_one_grade(
     questions: list[WorksheetQuestion] = []
     for spec_item in spec:
         questions.extend(_generate_bucket(subject, topics, summary, grade, language, spec_item))
-
-    total_marks = sum(q.marks for q in questions)
-    return GradeWorksheet(
-        grade=grade,
-        title=f"{subject} Worksheet",
-        instructions="Answer all questions. Marks for each question are shown in brackets.",
-        questions=questions,
-        total_marks=total_marks,
-        language=language,
-    )
+    return _sheet(subject, grade, language, questions)
 
 
 def generate_worksheets(
@@ -186,7 +219,18 @@ def generate_worksheets(
     language: Language,
     spec: list[WorksheetSpecItem],
 ) -> WorksheetResult:
-    worksheets = [
-        _generate_one_grade(subject, topics, summary, grade, language, spec) for grade in grades
-    ]
+    """Every (grade, section) pair is independent, so they are made side by side; the shared
+    request gate in gemini_client keeps the rate inside the free tier. Sections keep the order
+    the teacher chose."""
+    jobs = [(grade, i, item) for grade in grades for i, item in enumerate(spec) if item.count > 0]
+    with ThreadPoolExecutor(max_workers=max(1, min(6, len(jobs)))) as pool:
+        futures = {
+            (grade, i): pool.submit(_generate_bucket, subject, topics, summary, grade, language, item)
+            for grade, i, item in jobs
+        }
+        done = {key: future.result() for key, future in futures.items()}
+    worksheets = []
+    for grade in grades:
+        questions = [q for i in range(len(spec)) for q in done.get((grade, i), [])]
+        worksheets.append(_sheet(subject, grade, language, questions))
     return WorksheetResult(worksheets=worksheets)

@@ -10,7 +10,7 @@ import Sheet from '../../components/ui/Sheet'
 import { useAuth } from '../../contexts/AuthContext'
 import { useContent } from '../../contexts/ContentContext'
 import { useTeacher } from '../../contexts/TeacherContext'
-import { startListening } from '../../lib/speech'
+import { startVoiceInput } from '../../lib/speech'
 
 const MODES = [
   { value: 'auto', label: 'Let Sahayak decide', hint: 'Story, explanation, diagram, worksheet or plan' },
@@ -51,7 +51,8 @@ export default function AskPanel() {
   const initialised = useRef(false)
   const [stage, setStage] = useState('')
   const [error, setError] = useState('')
-  const [listening, setListening] = useState(false)
+  const [voice, setVoice] = useState('idle') // idle | recording | transcribing
+  const voiceRef = useRef(null)
 
   // Start from the saved default once the account loads; after that the
   // masthead language only drives the fact of the day, not this answer.
@@ -61,21 +62,26 @@ export default function AskPanel() {
     setLanguage(preferences.language)
   }, [loaded, preferences.language])
 
+  // Tap once to start speaking, tap again to stop; the words then appear in the request box.
   const listen = () => {
+    if (voice === 'recording') {
+      voiceRef.current?.stop()
+      return
+    }
     setError('')
-    setListening(true)
-    startListening(
-      language,
-      (transcript) => {
-        setListening(false)
+    voiceRef.current = startVoiceInput(language, api, {
+      onState: setVoice,
+      onResult: (transcript) => {
+        setVoice('idle')
         setText((prev) => (prev ? `${prev} ${transcript}` : transcript))
       },
-      (message) => {
-        setListening(false)
+      onError: (message) => {
+        setVoice('idle')
         setError(message)
-      }
-    )
+      },
+    })
   }
+  useEffect(() => () => voiceRef.current?.cancel(), [])
 
   const generate = async (target, request) => {
     if (target === 'visual_aid') {
@@ -159,8 +165,16 @@ export default function AskPanel() {
               setLanguage(v)
             }}
           />
-          <Button variant="secondary" icon="mic" onClick={listen} loading={listening} loadingLabel="Listening" disabled={busy}>
-            Speak
+          <Button
+            variant={voice === 'recording' ? 'danger' : 'secondary'}
+            icon={voice === 'recording' ? 'stop_circle' : 'mic'}
+            onClick={listen}
+            loading={voice === 'transcribing'}
+            loadingLabel="Writing it down"
+            disabled={busy}
+            aria-live="polite"
+          >
+            {voice === 'recording' ? `Stop (speak in ${language})` : 'Speak'}
           </Button>
           <div className="flex sm:justify-end">
             <Magnetic>

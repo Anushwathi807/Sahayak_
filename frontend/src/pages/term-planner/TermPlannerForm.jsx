@@ -6,11 +6,12 @@ import IconButton from '../../components/ui/IconButton'
 import Sheet from '../../components/ui/Sheet'
 import { GRADES } from '../../lib/constants'
 import { cx } from '../../lib/cx'
+import HolidayPicker from './HolidayPicker'
 
 const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
 export const emptySubject = () => ({ name: '', grades: [], periodsPerWeek: 6, chapters: '' })
-const emptyEvent = () => ({ name: '', start: '', end: '' })
+const emptyEvent = () => ({ name: '', start: '', end: '', noTeaching: true })
 
 // "Plants | 6" means the chapter needs 6 periods; a bare line shares the remaining time evenly.
 export function parseChapters(text) {
@@ -26,18 +27,26 @@ export function parseChapters(text) {
     .filter((c) => c.title)
 }
 
-function EventRows({ legend, hint, rows, onChange, placeholder }) {
+function EventRows({ legend, hint, rows, onChange, placeholder, teachingToggle = false }) {
   const set = (i, patch) => onChange(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)))
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className="text-sm font-medium text-ink">{legend}</legend>
       <p className="text-xs text-ink-2">{hint}</p>
       {rows.map((row, i) => (
-        <div key={i} className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2">
-          <Input aria-label={`${legend} ${i + 1} name`} value={row.name} placeholder={placeholder} onChange={(e) => set(i, { name: e.target.value })} />
-          <Input aria-label={`${legend} ${i + 1} from`} type="date" value={row.start} onChange={(e) => set(i, { start: e.target.value })} />
-          <Input aria-label={`${legend} ${i + 1} to (optional)`} type="date" value={row.end} min={row.start} onChange={(e) => set(i, { end: e.target.value })} />
-          <IconButton icon="delete" tone="danger" label={`Remove ${row.name || `row ${i + 1}`}`} onClick={() => onChange(rows.filter((_, j) => j !== i))} />
+        <div key={i} className="flex flex-col gap-1.5 border-b border-rule pb-2 last:border-b-0 sm:border-0 sm:pb-0">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
+            <Input aria-label={`${legend} ${i + 1} name`} value={row.name} placeholder={placeholder} onChange={(e) => set(i, { name: e.target.value })} className="h-11" />
+            <IconButton icon="delete" tone="danger" label={`Remove ${row.name || `row ${i + 1}`}`} onClick={() => onChange(rows.filter((_, j) => j !== i))} className="sm:order-last" />
+            <Input aria-label={`${legend} ${i + 1} from`} type="date" value={row.start} onChange={(e) => set(i, { start: e.target.value })} className="h-11" />
+            <Input aria-label={`${legend} ${i + 1} to (optional)`} type="date" value={row.end} min={row.start} onChange={(e) => set(i, { end: e.target.value })} className="h-11" />
+          </div>
+          {teachingToggle && (
+            <label className="flex items-center gap-2 text-sm text-ink-2">
+              <input type="checkbox" className="h-4 w-4 accent-[var(--color-brand)]" checked={row.noTeaching !== false} onChange={(e) => set(i, { noTeaching: e.target.checked })} />
+              No classes that day
+            </label>
+          )}
         </div>
       ))}
       <div>
@@ -155,13 +164,46 @@ export default function TermPlannerForm({ form, update, onSubmit, busy, error })
             </div>
             {problems.days && <p className="mt-1.5 text-xs font-medium text-attention">{problems.days}</p>}
           </fieldset>
+          {form.schoolDays.includes(5) && (
+            <Field label="Saturdays off" hint="Many state boards and Kendriya Vidyalayas close on the second Saturday of each month.">
+              {({ id, describedBy }) => (
+                <Select id={id} aria-describedby={describedBy} value={form.saturdayRule} onChange={(e) => update({ saturdayRule: e.target.value })}>
+                  <option value="none">Every Saturday is a school day</option>
+                  <option value="second">Second Saturday off</option>
+                  <option value="second_fourth">Second and fourth Saturday off</option>
+                </Select>
+              )}
+            </Field>
+          )}
         </div>
       </Sheet>
 
-      <Sheet title="Holidays and exams" description="Use the second date for holidays or exams that last several days.">
+      <Sheet title="Holidays, events and exams" description="Use the second date for anything that lasts several days.">
         <div className="flex flex-col gap-6">
-          <EventRows legend="Holidays" hint="Festivals, local holidays, school events with no teaching." rows={form.holidays} onChange={(holidays) => update({ holidays })} placeholder="For example: Diwali" />
-          <EventRows legend="Exams" hint="Unit tests, half-yearly or annual exams." rows={form.exams} onChange={(exams) => update({ exams })} placeholder="For example: Unit test 1" />
+          <div className="flex flex-col gap-3">
+            <HolidayPicker
+              start={form.start}
+              end={form.end}
+              existing={form.holidays}
+              onAdd={(rows) => update({ holidays: [...form.holidays.filter((h) => h.name.trim() || h.start), ...rows].sort((a, b) => a.start.localeCompare(b.start)) })}
+            />
+            <EventRows legend="Holidays" hint="Government holidays, festivals and local holidays." rows={form.holidays} onChange={(holidays) => update({ holidays })} placeholder="For example: Diwali" />
+          </div>
+          <EventRows
+            legend="School events"
+            hint="Sports day, annual day, parents' meetings, health camps. Untick 'No classes' if teaching goes on."
+            rows={form.events}
+            onChange={(events) => update({ events })}
+            placeholder="For example: Sports day"
+            teachingToggle
+          />
+          <EventRows
+            legend="Exams"
+            hint="Unit tests, half-yearly or annual exams. Sahayak makes the exam timetable: one subject a day, in the order of your subjects."
+            rows={form.exams}
+            onChange={(exams) => update({ exams })}
+            placeholder="For example: Unit test 1"
+          />
           <Field label="School days for revision before each exam">
             {({ id }) => (
               <Select id={id} value={form.revisionDays} onChange={(e) => update({ revisionDays: Number(e.target.value) })}>

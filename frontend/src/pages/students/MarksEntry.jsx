@@ -23,7 +23,16 @@ export default function MarksEntry({ rows, quizzes }) {
 
   const quiz = quizzes.find((q) => q.id === quizId)
   const students = useMemo(
-    () => (quiz ? rows.filter((r) => r.student.grade === quiz.grade).sort((a, b) => a.student.name.localeCompare(b.student.name)) : []),
+    () =>
+      quiz
+        ? rows
+            // The quiz's grade, plus anyone already marked on it (e.g. after its grade was corrected).
+            .filter((r) => r.student.grade === quiz.grade || r.attempts.some((a) => a.quiz_id === quiz.id))
+            .sort(
+              (a, b) =>
+                (b.student.grade === quiz.grade) - (a.student.grade === quiz.grade) || a.student.name.localeCompare(b.student.name)
+            )
+        : [],
     [rows, quiz]
   )
 
@@ -121,7 +130,12 @@ export default function MarksEntry({ rows, quizzes }) {
                     return (
                       <Fragment key={r.student.id}>
                         <tr className={`border-b border-rule ${isEditing ? 'bg-brand-tint' : ''}`}>
-                          <td className="py-2.5 pr-3 font-medium">{r.student.name}</td>
+                          <td className="py-2.5 pr-3 font-medium">
+                            {r.student.name}
+                            {r.student.grade !== quiz.grade && (
+                              <span className="ml-2 rounded-full bg-caution-tint px-2 py-0.5 text-xs font-normal text-caution">Grade {r.student.grade}</span>
+                            )}
+                          </td>
                           <td className="py-2.5 pr-3">
                             {isEditing ? (
                               <MarkInput marks={editor} studentName={r.student.name} />

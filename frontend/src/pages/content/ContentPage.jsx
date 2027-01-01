@@ -39,6 +39,7 @@ export default function ContentPage() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [speaking, setSpeaking] = useState(false)
+  const [preparing, setPreparing] = useState(false)
   const [copied, setCopied] = useState(false)
 
   useEffect(() => () => stopReading(), [])
@@ -144,6 +145,8 @@ export default function ContentPage() {
     setError('')
     setSpeaking(true)
     readAloud(text, result.language, {
+      api,
+      onLoading: setPreparing,
       onError: (msg) => {
         setError(msg)
         setSpeaking(false)
@@ -176,6 +179,7 @@ export default function ContentPage() {
         busy={busy}
         language={result.language}
         speaking={speaking}
+        preparing={preparing}
         copied={copied}
         onSimplify={simplify}
         onTranslate={translate}

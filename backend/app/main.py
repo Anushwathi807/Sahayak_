@@ -1,23 +1,27 @@
+from datetime import date
+import logging
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.concurrency import run_in_threadpool
+from fastapi.responses import JSONResponse, FileResponse
 from fastapi.responses import Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.analytics import log_action
 from app.auth import verify_firebase_token
-from app import content_store, curriculum
+from app import content_store, curriculum, library
 from app.gen_cache import cached
 from app.config import ALLOWED_ORIGINS
 from app.curriculum import ingest_curriculum_text
 from app.export import worksheet_to_docx, worksheet_to_pdf
 from app.file_extraction import extract_docx_text, extract_xlsx_text
-from app.gemini_client import GeminiUnavailableError
+from app.gemini_client import GeminiUnavailableError, synthesize_speech, transcribe
 from app.generators.daily_nugget import get_daily_nugget
 from app.generators.hyperlocal import generate_hyperlocal_content
 from app.generators.knowledge_base import generate_knowledge_base_answer
 from app.generators.lesson_plan import generate_lesson_plan
 from app.generators.project_ideas import generate_project_ideas
-from app.generators.textbook import read_textbook_file, read_textbook_text
+from app.generators.textbook import describe_material_text, read_material_file, read_textbook_file, read_textbook_text
 from app.generators.visual_aid import generate_visual_aid
 from app.generators.worksheet import generate_worksheets
 from app.review import apply_edit, translate_text
@@ -91,10 +95,28 @@ from app.parent_message import write_parent_message
 from app.reading_check import check_reading, delete_reading_checks_for, generate_passage, list_reading_checks
 from app.simplify import force_simplify
 from app.term_plan import build_term_plan
+from app.school_calendar import SATURDAY_RULES, public_holidays, saturday_holidays
 
 _MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 
 app = FastAPI(title="Sahayak API")
+_log = logging.getLogger("sahayak")
+
+
+# Registered before CORS so it sits inside it: an unexpected failure still answers with JSON and
+# CORS headers. Without this the browser sees a bare 500 with no CORS headers and reports the
+# server as "not reachable", which sends teachers looking for the wrong problem.
+@app.middleware("http")
+async def _readable_errors(request, call_next):
+    try:
+        return await call_next(request)
+    except Exception:
+        _log.exception("Unhandled error on %s %s", request.method, request.url.path)
+        return JSONResponse(
+            status_code=500,
+            content={"detail": "Something went wrong while Sahayak was working on this. Please try again."},
+        )
+
 
 app.add_middleware(
     CORSMiddleware,
@@ -135,10 +157,8 @@ def generate_hyperlocal(
     claims: dict = Depends(verify_firebase_token),
 ) -> HyperlocalContentResult:
     try:
-        result = cached(
-            "hyperlocal", body.model_dump(exclude={"is_regenerate"}), HyperlocalContentResult,
-            lambda: generate_hyperlocal_content(body.text, body.language), fresh=body.is_regenerate,
-        )
+        # Always a new story: teachers asking again want a different one, not a stored copy.
+        result = generate_hyperlocal_content(body.text, body.language)
     except GeminiUnavailableError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     if body.is_regenerate:
@@ -152,12 +172,7 @@ def generate_knowledge_base(
     claims: dict = Depends(verify_firebase_token),
 ) -> KnowledgeBaseResult:
     try:
-        # Answers draw on this teacher's own curriculum, so they are kept per teacher.
-        result = cached(
-            "knowledge_base", body.model_dump(exclude={"is_regenerate"}), KnowledgeBaseResult,
-            lambda: generate_knowledge_base_answer(body.text, body.language, teacher_uid=claims["user_id"]),
-            fresh=body.is_regenerate, owner=claims["user_id"],
-        )
+        result = generate_knowledge_base_answer(body.text, body.language, teacher_uid=claims["user_id"])
     except GeminiUnavailableError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     if body.is_regenerate:
@@ -634,6 +649,240 @@ def remove_content(
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
+class SpeechRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=3000)
+    language: Language
+
+
+@app.post("/speech/tts")
+def speech_tts(body: SpeechRequest, claims: dict = Depends(verify_firebase_token)) -> Response:
+    """Read-aloud audio for devices with no voice installed for the language (most laptops have
+    no Tamil, Marathi or Hindi voice)."""
+    try:
+        audio, mime = synthesize_speech(body.text, body.language.value)
+    except GeminiUnavailableError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    return Response(content=audio, media_type=mime, headers={"Cache-Control": "private, max-age=86400"})
+
+
+_VOICE_MIME_TYPES = {"audio/wav", "audio/x-wav", "audio/webm", "audio/ogg", "audio/mpeg", "audio/mp4", "audio/aac"}
+
+
+@app.post("/speech/transcribe")
+async def speech_transcribe(
+    audio: UploadFile = File(...),
+    language: Language = Form(...),
+    claims: dict = Depends(verify_firebase_token),
+) -> dict:
+    """The words of a spoken request, for browsers whose own voice input is missing or fails."""
+    mime = (audio.content_type or "").split(";")[0]
+    if mime not in _VOICE_MIME_TYPES:
+        raise HTTPException(status_code=400, detail="That recording format is not supported.")
+    data = await audio.read()
+    if not data or len(data) > _MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=400, detail="Record between 1 second and 2 minutes.")
+    try:
+        text = transcribe(data, "audio/wav" if mime == "audio/x-wav" else mime, language.value)
+    except GeminiUnavailableError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    return {"text": text}
+
+
+# ---- Library: folders and the teacher's own materials ----------------------------------------
+
+
+class FolderRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=60)
+    subject: str = Field(default="", max_length=60)
+
+
+class MaterialRequest(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+    text: str = Field(min_length=1, max_length=200_000)
+    folder_id: str | None = None
+    subject: str = Field(default="", max_length=60)
+    language: Language = Language.ENGLISH
+    use_in_answers: bool = True
+
+
+class MaterialUpdate(BaseModel):
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+    text: str | None = Field(default=None, max_length=200_000)
+    subject: str | None = Field(default=None, max_length=60)
+    folder_id: str | None = None
+    move: bool = Field(default=False, description="True when folder_id is being changed (None = out of any folder)")
+
+
+class WorksheetSourceRequest(BaseModel):
+    material_ids: list[str] = Field(default_factory=list, max_length=30)
+    folder_id: str | None = None
+
+
+def _library_errors(fn):
+    try:
+        return fn()
+    except NotFoundError as exc:
+        raise HTTPException(status_code=404, detail="That folder or material was not found.") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+def _ground_answers(teacher_uid: str, material: dict, text: str, language: Language) -> None:
+    """Also store the material for Ask Sahayak, so answers follow the teacher's own book.
+    Best effort: a failure here never loses the saved material."""
+    try:
+        ingest_curriculum_text(
+            text, subject=material.get("subject") or "General", language=language,
+            teacher_uid=teacher_uid, title=material["title"],
+        )
+    except Exception:
+        _log.exception("Could not add material %s to answers", material.get("id"))
+
+
+@app.get("/library/folders")
+def library_folders(claims: dict = Depends(verify_firebase_token)) -> list[dict]:
+    return library.list_folders(claims["user_id"])
+
+
+@app.post("/library/folders")
+def library_create_folder(body: FolderRequest, claims: dict = Depends(verify_firebase_token)) -> dict:
+    return _library_errors(lambda: library.create_folder(claims["user_id"], body.name, body.subject))
+
+
+@app.patch("/library/folders/{folder_id}")
+def library_rename_folder(folder_id: str, body: FolderRequest, claims: dict = Depends(verify_firebase_token)) -> dict:
+    return _library_errors(lambda: library.rename_folder(claims["user_id"], folder_id, body.name))
+
+
+@app.delete("/library/folders/{folder_id}", status_code=204)
+def library_delete_folder(
+    folder_id: str, delete_materials: bool = Query(default=False), claims: dict = Depends(verify_firebase_token)
+) -> None:
+    _library_errors(lambda: library.delete_folder(claims["user_id"], folder_id, delete_materials))
+
+
+@app.get("/library/materials")
+def library_materials(
+    folder_id: str | None = None, unfiled: bool = False, claims: dict = Depends(verify_firebase_token)
+) -> list[dict]:
+    return library.list_materials(claims["user_id"], folder_id=folder_id, unfiled=unfiled)
+
+
+@app.get("/library/materials/{material_id}")
+def library_material(material_id: str, claims: dict = Depends(verify_firebase_token)) -> dict:
+    return _library_errors(lambda: library.get_material(claims["user_id"], material_id))
+
+
+@app.post("/library/materials")
+def library_create_material(body: MaterialRequest, claims: dict = Depends(verify_firebase_token)) -> dict:
+    uid = claims["user_id"]
+    summary, topics, subject = "", [], body.subject
+    try:
+        reading = describe_material_text(body.text)
+        summary, topics, subject = reading.summary, reading.topics, body.subject or reading.subject
+    except Exception:  # the description is a convenience; never lose the teacher's text over it
+        _log.exception("Could not describe a typed material")
+    material = _library_errors(
+        lambda: library.create_material(
+            uid, title=body.title, text=body.text, folder_id=body.folder_id,
+            subject=subject, language=body.language.value, source="text",
+            topics=topics, summary=summary,
+        )
+    )
+    if body.use_in_answers:
+        _ground_answers(uid, material, body.text, body.language)
+    return material
+
+
+_MAX_MATERIAL_BYTES = 50 * 1024 * 1024
+_MATERIAL_TYPES = {"image/jpeg", "image/png", "image/webp", "application/pdf"} | _DOCX_MIME_TYPES | _XLSX_MIME_TYPES | {"text/plain"}
+
+
+@app.post("/library/materials/upload")
+async def library_upload_material(
+    file: UploadFile = File(...),
+    title: str = Form(default=""),
+    folder_id: str = Form(default=""),
+    language: Language = Form(default=Language.ENGLISH),
+    use_in_answers: bool = Form(default=True),
+    claims: dict = Depends(verify_firebase_token),
+) -> dict:
+    """A photo, PDF, Word, Excel or text file (up to 50 MB) becomes a material. Gemini writes a
+    short description of what it contains; the original file is kept so the teacher can open it."""
+    uid = claims["user_id"]
+    data = await file.read()
+    if not data:
+        raise HTTPException(status_code=400, detail="That file is empty.")
+    if len(data) > _MAX_MATERIAL_BYTES:
+        raise HTTPException(status_code=400, detail="File too large (max 50MB).")
+    mime = file.content_type or ""
+    if (file.filename or "").lower().endswith(".txt"):
+        mime = "text/plain"
+    if mime not in _MATERIAL_TYPES:
+        raise HTTPException(status_code=400, detail="Use a photo (JPG, PNG, WEBP), PDF, Word (.docx), Excel (.xlsx) or text file.")
+    source = {"application/pdf": "pdf", "text/plain": "text"}.get(mime, "scan" if mime.startswith("image/") else "word" if mime in _DOCX_MIME_TYPES else "excel")
+
+    def read():
+        if mime in _NATIVE_FILE_MIME_TYPES:
+            return read_material_file(data, mime)
+        if mime in _DOCX_MIME_TYPES:
+            text = extract_docx_text(data)
+        elif mime in _XLSX_MIME_TYPES:
+            text = extract_xlsx_text(data)
+        else:
+            text = data.decode("utf-8", errors="replace")
+        return describe_material_text(text)
+
+    try:
+        reading = await run_in_threadpool(read)
+    except GeminiUnavailableError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    name = title.strip() or (file.filename or "Material").rsplit(".", 1)[0]
+    material = _library_errors(
+        lambda: library.create_material(
+            uid, title=name, text=reading.full_text or reading.summary, folder_id=folder_id or None,
+            subject=reading.subject, language=language.value, source=source,
+            topics=reading.topics, summary=reading.summary,
+        )
+    )
+    library.save_file(uid, material["id"], data, name=file.filename or name, mime=mime)
+    if use_in_answers and reading.full_text.strip():
+        _ground_answers(uid, material, reading.full_text, language)
+    return {**material, "file_name": file.filename or name, "file_type": mime, "file_size": len(data)}
+
+
+@app.get("/library/materials/{material_id}/file")
+def library_material_file(material_id: str, claims: dict = Depends(verify_firebase_token)):
+    path, mime, name = _library_errors(lambda: library.material_file(claims["user_id"], material_id))
+    return FileResponse(
+        path, media_type=mime, filename=name, content_disposition_type="inline",
+        headers={"Cache-Control": "private, max-age=3600"},
+    )
+
+
+@app.patch("/library/materials/{material_id}")
+def library_update_material(material_id: str, body: MaterialUpdate, claims: dict = Depends(verify_firebase_token)) -> dict:
+    return _library_errors(
+        lambda: library.update_material(
+            claims["user_id"], material_id, title=body.title, text=body.text, subject=body.subject,
+            folder_id=body.folder_id if body.move else ...,
+        )
+    )
+
+
+@app.delete("/library/materials/{material_id}", status_code=204)
+def library_delete_material(material_id: str, claims: dict = Depends(verify_firebase_token)) -> None:
+    _library_errors(lambda: library.delete_material(claims["user_id"], material_id))
+
+
+@app.post("/library/worksheet-source")
+def library_worksheet_source(body: WorksheetSourceRequest, claims: dict = Depends(verify_firebase_token)) -> dict:
+    """What the worksheet page needs to build a worksheet from chosen materials or a folder."""
+    return _library_errors(lambda: library.worksheet_source(claims["user_id"], body.material_ids, body.folder_id))
+
+
 @app.get("/daily-nugget")
 def daily_nugget_endpoint(
     grade: int = Query(...),
@@ -644,6 +893,25 @@ def daily_nugget_endpoint(
         return get_daily_nugget(grade, language)
     except GeminiUnavailableError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@app.get("/calendar/holidays")
+def calendar_holidays(
+    start: date,
+    end: date,
+    saturdays: str = Query(default="none"),
+    claims: dict = Depends(verify_firebase_token),
+) -> dict:
+    """Central Government holidays (gazetted and restricted) and Saturday holidays for a term,
+    so the term planner can fill them in. Years with no published list are named, never guessed."""
+    if end < start or (end - start).days > 400:
+        raise HTTPException(status_code=400, detail="Choose a term of up to one school year.")
+    if saturdays not in SATURDAY_RULES:
+        raise HTTPException(status_code=400, detail="Unknown Saturday rule.")
+    found = public_holidays(start, end)
+    found["holidays"] += saturday_holidays(start, end, saturdays)
+    found["holidays"].sort(key=lambda h: h["date"])
+    return found
 
 
 @app.post("/term-plan")
@@ -671,7 +939,8 @@ def parent_message_endpoint(
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
-_MAX_SHEET_PAGES = 4
+_MAX_SHEET_PAGES = 12
+_MAX_SHEET_BYTES = 40 * 1024 * 1024  # photos are shrunk on the phone first; this is a safety cap
 _SHEET_MIME_TYPES = {"image/jpeg", "image/png", "image/webp", "application/pdf"}
 
 
@@ -696,8 +965,8 @@ async def mark_answer_sheet_endpoint(
         data = await f.read()
         total += len(data)
         pages.append((data, f.content_type))
-    if total > _MAX_UPLOAD_BYTES:
-        raise HTTPException(status_code=400, detail="The photos are too large together (max 10MB).")
+    if total > _MAX_SHEET_BYTES:
+        raise HTTPException(status_code=400, detail="The photos are too large together (max 40MB).")
     try:
         result = mark_answer_sheet(sheet, pages)
     except ValueError as exc:

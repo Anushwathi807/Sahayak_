@@ -61,6 +61,10 @@ export default function AppShell() {
         className="px-4 pt-7 pb-[calc(env(safe-area-inset-bottom)+96px)] md:px-8 md:pt-10 lg:pb-20 print:p-0"
       >
         <div key={pathname} className="page-enter mx-auto max-w-[1100px]">
+          <p className="mb-3 hidden border-b border-[#999] pb-1 text-[0.8rem] text-[#444] print:flex print:justify-between">
+            <span>Sahayak</span>
+            <span>{new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
+          </p>
           <OfflineBanner />
           <ServerBanner />
           <Outlet context={{ openGlance }} />

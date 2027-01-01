@@ -6,13 +6,14 @@ import Icon from '../../components/ui/Icon'
 import PageHeader from '../../components/ui/PageHeader'
 import Reveal from '../../components/ui/Reveal'
 import Sheet from '../../components/ui/Sheet'
+import { shrinkImage } from '../../lib/shrinkImage'
 import { useAuth } from '../../contexts/AuthContext'
 import { useContent } from '../../contexts/ContentContext'
 import { invalidateClassProgress, useClassProgress } from '../../hooks/useClassProgress'
 import { QUESTION_TYPE_LABELS } from '../../lib/constants'
 
-const MAX_PAGES = 4
-const MAX_BYTES = 10 * 1024 * 1024
+const MAX_PAGES = 12
+const MAX_BYTES = 40 * 1024 * 1024
 const NEW_QUIZ = '__new__'
 
 function ReviewTable({ result, marks, setMarks }) {
@@ -108,15 +109,18 @@ export default function AnswerSheetPage() {
     }
   }
 
-  const addFiles = (list) => {
-    const picked = [...files, ...Array.from(list || [])].slice(0, MAX_PAGES)
+  const addFiles = async (list) => {
+    const incoming = Array.from(list || [])
+    if (inputRef.current) inputRef.current.value = ''
+    if (files.length + incoming.length > MAX_PAGES) setError(`Up to ${MAX_PAGES} pages per answer sheet. The extra photos were left out.`)
+    else setError('')
+    const shrunk = await Promise.all(incoming.slice(0, MAX_PAGES - files.length).map((f) => shrinkImage(f)))
+    const picked = [...files, ...shrunk]
     if (picked.reduce((n, f) => n + f.size, 0) > MAX_BYTES) {
-      setError('The photos are larger than 10 MB together. Use smaller photos.')
+      setError('The photos are too large together. Remove a page or use smaller photos.')
       return
     }
-    setError('')
     setFiles(picked)
-    if (inputRef.current) inputRef.current.value = ''
   }
 
   const mark = async () => {
@@ -301,7 +305,7 @@ export default function AnswerSheetPage() {
                     Check the answers
                   </Button>
                 </div>
-                {busy && <Working>Reading the handwriting and comparing with the answer key. This usually takes 10 to 30 seconds.</Working>}
+                {busy && <Working>Reading the handwriting and comparing with the answer key. Short sheets take about 20 seconds; long papers are checked in parts and can take a minute or two.</Working>}
               </div>
             </Sheet>
           )}

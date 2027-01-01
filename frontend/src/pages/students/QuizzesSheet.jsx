@@ -137,7 +137,8 @@ export default function QuizzesSheet({ quizzes, rows }) {
                 const marked = marksCount[q.id] || 0
                 if (editing?.id === q.id) {
                   return (
-                    <tr key={q.id} className="border-b border-rule bg-brand-tint">
+                    <Fragment key={q.id}>
+                    <tr className="border-b border-rule bg-brand-tint">
                       <td className="py-2.5 pr-3">
                         <Input
                           autoFocus
@@ -163,8 +164,6 @@ export default function QuizzesSheet({ quizzes, rows }) {
                           value={editing.grade}
                           onChange={(e) => setEditing({ ...editing, grade: e.target.value })}
                           onKeyDown={onEditKey}
-                          disabled={marked > 0}
-                          title={marked > 0 ? 'This quiz has marks, so its grade is fixed.' : undefined}
                           className="h-9 w-20"
                         >
                           {GRADES.map((g) => (
@@ -183,6 +182,15 @@ export default function QuizzesSheet({ quizzes, rows }) {
                         </span>
                       </td>
                     </tr>
+                    {marked > 0 && Number(editing.grade) !== q.grade && (
+                      <tr className="bg-brand-tint">
+                        <td colSpan={4} className="px-1 pb-3 text-sm text-ink-2">
+                          The {marked} {marked === 1 ? 'mark' : 'marks'} already entered stay saved with each student. After saving, Enter marks lists
+                          Grade {editing.grade} students and anyone already marked, so you can check them.
+                        </td>
+                      </tr>
+                    )}
+                    </Fragment>
                   )
                 }
                 return (

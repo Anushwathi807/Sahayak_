@@ -15,7 +15,9 @@ function initialForm(preferences) {
     start: '',
     end: '',
     schoolDays: [0, 1, 2, 3, 4, 5],
+    saturdayRule: 'second',
     holidays: [],
+    events: [],
     exams: [],
     revisionDays: 3,
     subjects: [{ ...emptySubject(), grades: preferences.grades || [] }],
@@ -55,7 +57,11 @@ export default function TermPlannerPage() {
       start_date: form.start,
       end_date: form.end,
       school_days: form.schoolDays,
+      saturday_rule: form.schoolDays.includes(5) ? form.saturdayRule : 'none',
       holidays: toEvents(form.holidays),
+      events: form.events
+        .filter((r) => r.name.trim() && r.start)
+        .map((r) => ({ name: r.name.trim(), start: r.start, end: r.end || null, no_teaching: r.noTeaching !== false })),
       exams: toEvents(form.exams),
       revision_days: form.revisionDays,
       subjects: form.subjects.map((s) => ({

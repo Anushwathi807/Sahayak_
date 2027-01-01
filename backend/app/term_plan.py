@@ -7,8 +7,11 @@ revision days kept just before an exam.
 
 from datetime import date, timedelta
 
+from app.school_calendar import saturday_holidays
 from app.schemas import (
     ChapterSchedule,
+    ExamPaper,
+    ExamTimetable,
     SubjectSummary,
     TermEvent,
     TermPlanRequest,
@@ -45,6 +48,15 @@ def _classify_days(req: TermPlanRequest) -> dict[date, tuple[str, str | None]]:
         day += timedelta(days=1)
 
     kinds: dict[date, tuple[str, str | None]] = {d: ("teaching", None) for d in school_days}
+    for sat in saturday_holidays(req.start_date, req.end_date, req.saturday_rule):
+        if sat["date"] in kinds:
+            kinds[sat["date"]] = ("holiday", sat["name"])
+    for event in req.events:
+        if not event.no_teaching:
+            continue  # classes go on; it is listed in its week but changes no day
+        for d in _days(event):
+            if d in kinds and kinds[d][0] == "teaching":
+                kinds[d] = ("event", event.name)
     for holiday in req.holidays:
         for d in _days(holiday):
             if d in kinds:
@@ -84,7 +96,7 @@ def build_term_plan(req: TermPlanRequest) -> TermPlanResult:
     days_per_week = len(req.school_days)
     warnings: list[str] = []
 
-    for event in [*req.holidays, *req.exams]:
+    for event in [*req.holidays, *req.events, *req.exams]:
         if (event.end or event.start) < req.start_date or event.start > req.end_date:
             warnings.append(f"'{event.name}' falls outside the term, so it was left out.")
 
@@ -150,10 +162,17 @@ def build_term_plan(req: TermPlanRequest) -> TermPlanResult:
             kind, name = kinds[d]
             if kind == "holiday":
                 events.append(f"{_WEEKDAY_NAMES[d.weekday()]} {d.day}: {name} (holiday)")
+            elif kind == "event":
+                events.append(f"{_WEEKDAY_NAMES[d.weekday()]} {d.day}: {name} (school event, no classes)")
             elif kind == "exam":
                 events.append(f"{_WEEKDAY_NAMES[d.weekday()]} {d.day}: {name}")
             elif kind == "revision":
                 revision_for = name
+        for ev in req.events:
+            if not ev.no_teaching:
+                for d in _days(ev):
+                    if week_start <= d <= week_end and d in kinds:
+                        events.append(f"{_WEEKDAY_NAMES[d.weekday()]} {d.day}: {ev.name} (classes continue)")
         if revision_for:
             events.append(f"Revision for {revision_for}")
 
@@ -182,10 +201,52 @@ def build_term_plan(req: TermPlanRequest) -> TermPlanResult:
     if not teaching_days:
         warnings.append("There are no teaching days in this term. Check the dates, holidays and exams.")
 
+    timetables = _exam_timetables(req, kinds, warnings)
+
     return TermPlanResult(
         title=req.title or f"Term plan {req.start_date:%d %b} to {req.end_date:%d %b %Y}",
         weeks=weeks,
         subjects=summaries,
         teaching_days=len(teaching_days),
         warnings=warnings,
+        exam_timetables=timetables,
+        holidays_count=sum(1 for k, _ in kinds.values() if k == "holiday"),
+        events_count=sum(1 for k, _ in kinds.values() if k == "event"),
     )
+
+
+def _exam_timetables(req: TermPlanRequest, kinds: dict, warnings: list[str]) -> list[ExamTimetable]:
+    """One paper per subject on the exam's school days, in the order the subjects were entered
+    (a subject taught to several grades is written by all of them on the same day). If there
+    are fewer exam days than subjects, two papers share a day and the teacher is told. Revision
+    days before the exam cycle through the subjects so each gets revised."""
+    names: list[str] = []
+    for subject in req.subjects:
+        if subject.name not in names:
+            names.append(subject.name)
+    out = []
+    for exam in sorted(req.exams, key=lambda e: e.start):
+        days = [d for d in sorted(kinds) if kinds[d] == ("exam", exam.name)]
+        if not days or not names:
+            continue
+        per_day = -(-len(names) // len(days))  # ceiling
+        if per_day > 1:
+            warnings.append(
+                f"{exam.name} has {len(days)} school day{'s' if len(days) != 1 else ''} for {len(names)} subjects, "
+                f"so {per_day} papers share a day. Add exam days for one paper a day."
+            )
+        papers = [
+            ExamPaper(day=d, subjects=names[i * per_day : (i + 1) * per_day])
+            for i, d in enumerate(days)
+            if names[i * per_day : (i + 1) * per_day]
+        ]
+        revision_days = [d for d in sorted(kinds) if kinds[d] == ("revision", exam.name)]
+        revision = []
+        if revision_days:
+            per_rev = -(-len(names) // len(revision_days))
+            revision = [
+                ExamPaper(day=d, subjects=names[i * per_rev : (i + 1) * per_rev] or names[: max(1, per_rev)])
+                for i, d in enumerate(revision_days)
+            ]
+        out.append(ExamTimetable(exam=exam.name, papers=papers, revision=revision))
+    return out

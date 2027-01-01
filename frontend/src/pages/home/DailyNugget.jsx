@@ -17,6 +17,7 @@ export default function DailyNugget() {
   const [status, setStatus] = useState('loading')
   const [error, setError] = useState('')
   const [speaking, setSpeaking] = useState(false)
+  const [preparing, setPreparing] = useState(false)
   const [speechError, setSpeechError] = useState('')
 
   useEffect(() => {
@@ -50,7 +51,9 @@ export default function DailyNugget() {
     }
     setSpeechError('')
     setSpeaking(true)
-    readAloud(nugget.fact, language, {
+    readAloud(nugget.question ? `${nugget.fact} ${nugget.question}` : nugget.fact, language, {
+      api,
+      onLoading: setPreparing,
       onError: (msg) => {
         setSpeechError(msg)
         setSpeaking(false)
@@ -77,10 +80,17 @@ export default function DailyNugget() {
         {status === 'error' && <Notice tone="error">{error}</Notice>}
         {status === 'ready' && nugget && (
           <>
+            {nugget.subject && <p className="text-sm font-medium text-[var(--page-deep)]">{nugget.subject}</p>}
             <p className="text-lg leading-relaxed text-ink">{nugget.fact}</p>
+            {nugget.question && (
+              <p className="rounded-sm bg-surface px-4 py-3 text-base text-ink">
+                <span className="block text-xs text-ink-2">Ask the class</span>
+                {nugget.question}
+              </p>
+            )}
             <div>
               <Button variant="secondary" size="sm" icon={speaking ? 'stop_circle' : 'volume_up'} onClick={toggleSpeech}>
-                {speaking ? 'Stop reading' : 'Read aloud'}
+                {preparing ? 'Preparing audio' : speaking ? 'Stop reading' : 'Read aloud'}
               </Button>
             </div>
             {speechError && <Notice tone="caution">{speechError}</Notice>}

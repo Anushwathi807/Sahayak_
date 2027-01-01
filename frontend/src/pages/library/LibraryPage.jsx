@@ -1,29 +1,26 @@
-import { useState } from 'react'
 import PageHeader from '../../components/ui/PageHeader'
 import Reveal from '../../components/ui/Reveal'
+import MaterialsLibrary from './MaterialsLibrary'
 import RecentList from './RecentList'
 import SavedPages from './SavedPages'
-import TextbookScanner from './TextbookScanner'
 
 export default function LibraryPage() {
-  // Bumped when the scanner saves a page, so the saved-pages list reloads.
-  const [pagesVersion, setPagesVersion] = useState(0)
   return (
     <>
       <PageHeader
         title="Library"
         icon="menu_book"
-        description="Scan textbook pages so answers follow your book, and reopen what you have made."
+        description="Keep your textbook pages and notes in subject folders, make worksheets from them, and reopen everything Sahayak made for you."
       />
       <div className="flex flex-col gap-8">
         <Reveal>
-          <TextbookScanner onSaved={() => setPagesVersion((v) => v + 1)} />
+          <MaterialsLibrary />
         </Reveal>
         <Reveal delay={90}>
-          <SavedPages version={pagesVersion} />
+          <RecentList />
         </Reveal>
         <Reveal delay={180}>
-          <RecentList />
+          <SavedPages />
         </Reveal>
       </div>
     </>

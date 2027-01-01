@@ -6,6 +6,7 @@ simple sentences compared to English. Character length avoids that skew and stil
 with complexity in any of our 4 languages."""
 
 import re
+import unicodedata
 
 _SENTENCE_SPLIT = re.compile(r"[.!?।]+")  # includes the Devanagari danda (।)
 
@@ -14,18 +15,25 @@ def _sentences(text: str) -> list[str]:
     return [s.strip() for s in _SENTENCE_SPLIT.split(text) if s.strip()]
 
 
+def _visible_len(text: str) -> int:
+    """Length as a reader sees it. Indic vowel signs, viramas and nuktas are separate code points
+    that sit on a letter (कि is 2 code points, one letter); counting them made every Hindi,
+    Marathi and Tamil text look far harder than the same English and failed it almost always."""
+    return sum(1 for ch in text if not unicodedata.category(ch).startswith("M") and ch not in "\u200c\u200d")
+
+
 def avg_sentence_length_chars(text: str) -> float:
     sentences = _sentences(text)
     if not sentences:
         return 0.0
-    return sum(len(s) for s in sentences) / len(sentences)
+    return sum(_visible_len(s) for s in sentences) / len(sentences)
 
 
 def avg_word_length_chars(text: str) -> float:
     words = text.split()
     if not words:
         return 0.0
-    return sum(len(w) for w in words) / len(words)
+    return sum(_visible_len(w) for w in words) / len(words)
 
 
 # (max avg sentence length in characters, max avg word length in characters) - stricter for

@@ -32,3 +32,6 @@ dist/
 .kiro/
 .claude/
 
+
+# Teachers' uploaded library files
+backend/uploads/

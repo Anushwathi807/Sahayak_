@@ -3,6 +3,8 @@ import { Notice } from '../../components/ui/Feedback'
 import Icon from '../../components/ui/Icon'
 import Sheet from '../../components/ui/Sheet'
 
+const day = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })
+
 const fmt = (iso) => (iso ? new Date(`${iso}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : '—')
 
 export default function TermPlanView({ result, onStartOver }) {
@@ -10,7 +12,9 @@ export default function TermPlanView({ result, onStartOver }) {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         <p className="text-sm text-ink-2">
-          <strong className="text-ink">{result.title}</strong> · {result.teaching_days} teaching days · saved to your Library
+          <strong className="text-ink">{result.title}</strong> · {result.teaching_days} teaching days
+          {result.holidays_count ? ` · ${result.holidays_count} holidays` : ''}
+          {result.events_count ? ` · ${result.events_count} event days` : ''} · saved to your Library
         </p>
         <div className="flex gap-2">
           <Button variant="secondary" size="sm" icon="print" onClick={() => window.print()}>
@@ -28,6 +32,40 @@ export default function TermPlanView({ result, onStartOver }) {
           {w}
         </Notice>
       ))}
+
+      {result.exam_timetables?.length > 0 && (
+        <Sheet title="Exam timetable" description="One paper a day on the exam's school days, with revision days just before it." className="print:break-inside-avoid">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            {result.exam_timetables.map((t) => (
+              <div key={t.exam}>
+                <h3 className="mb-2 text-base font-semibold">{t.exam}</h3>
+                <table className="w-full border-collapse text-left text-sm">
+                  <thead>
+                    <tr className="border-b border-line text-xs font-medium text-ink-2">
+                      <th className="py-1.5 pr-3">Day</th>
+                      <th className="py-1.5">Paper</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {t.revision.map((r) => (
+                      <tr key={`r-${r.day}`} className="border-b border-rule text-ink-2">
+                        <td className="py-1.5 pr-3 whitespace-nowrap">{day(r.day)}</td>
+                        <td className="py-1.5">Revise {r.subjects.join(', ')}</td>
+                      </tr>
+                    ))}
+                    {t.papers.map((p) => (
+                      <tr key={p.day} className="border-b border-rule last:border-b-0">
+                        <td className="py-1.5 pr-3 font-medium whitespace-nowrap">{day(p.day)}</td>
+                        <td className="py-1.5 font-medium">{p.subjects.join(' and ')}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ))}
+          </div>
+        </Sheet>
+      )}
 
       <Sheet title="Week by week" description="What to teach each week. Holidays, exams and revision are shown beside the week.">
         <div className="overflow-x-auto">

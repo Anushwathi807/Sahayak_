@@ -66,13 +66,15 @@ def test_delete_student_removes_their_marks_only(client, db):
     assert client.delete(f"/students/{c['priya']['id']}").status_code == 404
 
 
-def test_quiz_grade_locked_once_it_has_marks(client):
+def test_quiz_grade_can_change_and_keeps_every_mark(client, db):
     c = make_class(client)
+    marks_before = dict(db.data["attempts"])
     r = client.patch(f"/quizzes/{c['quiz']['id']}", json={"grade": 4})
-    assert r.status_code == 409
+    assert r.status_code == 200 and r.json()["grade"] == 4
+    assert db.data["attempts"] == marks_before  # nothing deleted or moved
+    back = client.patch(f"/quizzes/{c['quiz']['id']}", json={"grade": c["quiz"]["grade"]})
+    assert back.json()["grade"] == c["quiz"]["grade"]
     assert client.patch(f"/quizzes/{c['quiz']['id']}", json={"title": "Water cycle check"}).json()["title"] == "Water cycle check"
-    empty = client.post("/quizzes", json={"title": "Empty", "subject": "Maths", "grade": 2}).json()
-    assert client.patch(f"/quizzes/{empty['id']}", json={"grade": 5}).json()["grade"] == 5
 
 
 def test_delete_quiz_removes_its_marks_only(client, db):

@@ -144,3 +144,10 @@ def test_typed_material_gets_a_description_and_has_no_file(client):
 def test_uploads_over_50mb_are_refused(client):
     r = client.post("/library/materials/upload", files={"file": ("big.pdf", b"0" * (50 * 1024 * 1024 + 1), "application/pdf")})
     assert r.status_code == 400 and "50MB" in r.json()["detail"]
+
+
+def test_a_50mb_pdf_is_accepted_and_stored(client, tmp_path):
+    data = b"%PDF" + b"0" * (50 * 1024 * 1024 - 4)
+    r = client.post("/library/materials/upload", files={"file": ("book.pdf", data, "application/pdf")}, data={"use_in_answers": "false"})
+    assert r.status_code == 200 and r.json()["file_size"] == len(data) and r.json()["source"] == "pdf"
+    assert client.get(f"/library/materials/{r.json()['id']}/file").content == data

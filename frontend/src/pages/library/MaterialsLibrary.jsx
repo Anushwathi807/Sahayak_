@@ -22,6 +22,7 @@ function OriginalFile({ material }) {
   const { api } = useAuth()
   const [url, setUrl] = useState('')
   const [error, setError] = useState('')
+  const [attempt, setAttempt] = useState(0)
   const isImage = material.file_type.startsWith('image/')
   const isPdf = material.file_type === 'application/pdf'
 
@@ -40,7 +41,7 @@ function OriginalFile({ material }) {
       off = true
       if (made) URL.revokeObjectURL(made)
     }
-  }, [api, material.id])
+  }, [api, material.id, attempt])
 
   const save = () => {
     const a = document.createElement('a')
@@ -49,7 +50,32 @@ function OriginalFile({ material }) {
     a.click()
   }
 
-  if (error) return <Notice tone="caution">The original file could not be opened: {error}</Notice>
+  if (error) {
+    // The daily allowance message already says when it comes back; retrying would not help.
+    const allowance = /allowance/i.test(error)
+    return (
+      <Notice
+        tone="caution"
+        action={
+          allowance ? null : (
+            <Button
+              size="sm"
+              variant="secondary"
+              icon="refresh"
+              onClick={() => {
+                setError('')
+                setAttempt((a) => a + 1)
+              }}
+            >
+              Try again
+            </Button>
+          )
+        }
+      >
+        {allowance ? error : `The original file could not be opened. ${error}`}
+      </Notice>
+    )
+  }
   return (
     <figure className="flex flex-col gap-2">
       <div className="flex min-h-[220px] items-center justify-center overflow-hidden rounded-[12px] border border-line bg-sheet">
@@ -211,6 +237,7 @@ export default function MaterialsLibrary() {
   const [confirm, setConfirm] = useState(null) // { type: 'folder' | 'material', id, name }
   const [error, setError] = useState('')
   const [makingSheet, setMakingSheet] = useState(false)
+  const [warning, setWarning] = useState('')
 
   const load = useCallback(async () => {
     try {
@@ -405,10 +432,24 @@ export default function MaterialsLibrary() {
               onCancel={() => setAdding(false)}
               onAdded={(m) => {
                 setAdding(false)
+                setWarning(m.file_warning ?? '')
                 load()
                 setOpenId(m.id)
               }}
             />
+          )}
+
+          {warning && (
+            <Notice
+              tone="caution"
+              action={
+                <Button size="sm" variant="quiet" onClick={() => setWarning('')}>
+                  Dismiss
+                </Button>
+              }
+            >
+              {warning}
+            </Notice>
           )}
 
           {checked.size > 0 && (

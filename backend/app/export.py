@@ -52,7 +52,7 @@ def _question_body_html(q, number: int) -> str:
 
 
 _STYLE = """
-body { font-family: 'Noto Sans', 'Lohit Devanagari', 'Lohit Tamil', sans-serif; padding: 30px; color: #1a1a1a; }
+body { font-family: 'Noto Sans', 'Noto Sans Tamil', 'Noto Sans Devanagari', 'Lohit Tamil', 'Lohit Devanagari', sans-serif; padding: 30px; color: #1a1a1a; }
 h1 { font-size: 20px; margin-bottom: 4px; text-align: center; }
 .header-fields { display: flex; justify-content: space-between; font-size: 13px;
     border-top: 1px solid #333; border-bottom: 1px solid #333; padding: 6px 0; margin: 10px 0 20px; }

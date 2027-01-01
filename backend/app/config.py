@@ -7,6 +7,12 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+# Settings pasted into a host's dashboard, or passed by Docker, keep any stray spaces or line
+# breaks around them (the .env loader trims them, hosts do not). Trim them all once, here.
+for _name, _value in list(os.environ.items()):
+    if _value != _value.strip():
+        os.environ[_name] = _value.strip()
+
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 FIREBASE_SERVICE_ACCOUNT_PATH = os.getenv(

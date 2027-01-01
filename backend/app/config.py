@@ -60,10 +60,10 @@ POLLINATIONS_API_KEY = os.getenv("POLLINATIONS_API_KEY", "")
 POLLINATIONS_IMAGE_MODEL = os.getenv("POLLINATIONS_IMAGE_MODEL", "zimage")
 
 # Frontend addresses allowed to call the API, comma-separated (add your deployed site here).
-# 5173 is the React frontend (frontend/), 5500 the HTML/CSS/JS frontend (frontend-html/).
+# 5173 is the React dev server, 4173 the local production preview (npm run preview).
 ALLOWED_ORIGINS = [
     origin.strip()
-    for origin in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173,http://localhost:5500").split(",")
+    for origin in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173,http://localhost:4173").split(",")
     if origin.strip()
 ]
 

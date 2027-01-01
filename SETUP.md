@@ -5,7 +5,7 @@ These steps need your own accounts/browser login. I cannot do these for you.
 ## 1. Get a Gemini API key (free, AI Studio)
 1. Go to Google AI Studio and sign in with your Google account.
 2. Create an API key (no card required for the free tier).
-3. Copy `.env.example` in the project root to `backend/.env`.
+3. Copy `backend/.env.example` to `backend/.env` and fill in the values it lists.
 4. Paste your key into `backend/.env` as `GEMINI_API_KEY=...`.
 5. Free tier note: only Flash models are free (Pro requires billing as of mid-2026). Free-tier daily request limits vary a lot by model — check "View your active rate limits" in AI Studio before picking one. We use `gemini-3.5-flash-lite` (500 requests/day, vs 20/day on the newest Flash model).
 

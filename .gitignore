@@ -15,8 +15,6 @@ __pycache__/
 venv/
 *.egg-info/
 
-# HTML frontend: Firebase web config, copied from config.example.js
-frontend-html/assets/js/config.js
 
 # Node / frontend
 node_modules/
@@ -35,3 +33,16 @@ dist/
 
 # Teachers' uploaded library files
 backend/uploads/
+
+# Kept on this computer only, not part of the app: design-tool output, machine notes, the old
+# HTML frontend and one-off scripts.
+/.env.example
+.taste-skill/
+HANDOVER*
+water cycle.png
+frontend-html/
+frontend/.impeccable/
+frontend/DESIGN.md
+frontend/PRODUCT.md
+frontend/README.md
+backend/measure_retrieval.py

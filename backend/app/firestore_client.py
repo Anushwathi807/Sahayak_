@@ -1,16 +1,25 @@
+import logging
 import os
 
 import firebase_admin
 from firebase_admin import credentials, firestore
 
-from app.config import FIREBASE_PROJECT_ID, FIREBASE_SERVICE_ACCOUNT_PATH
+from app import config
 
-# Locally a service-account key file is used. On a cloud host (e.g. Cloud Run) there is no key
-# file; the host's own Google credentials are used instead.
-if os.path.exists(FIREBASE_SERVICE_ACCOUNT_PATH):
-    _app = firebase_admin.initialize_app(credentials.Certificate(FIREBASE_SERVICE_ACCOUNT_PATH))
+_log = logging.getLogger("sahayak")
+
+# Where the Firebase login comes from, in order:
+# 1. FIREBASE_SERVICE_ACCOUNT_JSON setting (hosts such as Render)
+# 2. the key file at FIREBASE_SERVICE_ACCOUNT_PATH (your computer)
+# 3. the host's own Google credentials (Google Cloud hosts)
+if config.FIREBASE_SERVICE_ACCOUNT_INFO:
+    _cred = credentials.Certificate(config.FIREBASE_SERVICE_ACCOUNT_INFO)
+elif os.path.exists(config.FIREBASE_SERVICE_ACCOUNT_PATH):
+    _cred = credentials.Certificate(config.FIREBASE_SERVICE_ACCOUNT_PATH)
 else:
-    _app = firebase_admin.initialize_app(
-        credentials.ApplicationDefault(), {"projectId": FIREBASE_PROJECT_ID} if FIREBASE_PROJECT_ID else None
-    )
+    _cred = credentials.ApplicationDefault()
+_app = firebase_admin.initialize_app(_cred, {"projectId": config.FIREBASE_PROJECT_ID} if config.FIREBASE_PROJECT_ID else None)
 db = firestore.client(_app)
+
+if config.ON_HOST and config.FILE_STORAGE == "local":
+    _log.warning("FILE_STORAGE is 'local' on a hosted server: uploaded files will be lost on the next deploy. Set it to b2 or supabase.")

@@ -1,3 +1,5 @@
+import base64
+import json
 import os
 from pathlib import Path
 
@@ -7,10 +9,27 @@ load_dotenv()
 
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
-FIREBASE_PROJECT_ID = os.getenv("FIREBASE_PROJECT_ID", "")
 FIREBASE_SERVICE_ACCOUNT_PATH = os.getenv(
     "FIREBASE_SERVICE_ACCOUNT_PATH", "firebase-service-account.json"
 )
+
+
+def _service_account_from_env() -> dict | None:
+    """On a host (Render) the service-account key arrives as a setting instead of a file: the
+    JSON itself, or the same JSON base64-encoded (easier to paste without line-break trouble)."""
+    raw = os.getenv("FIREBASE_SERVICE_ACCOUNT_JSON", "").strip()
+    if not raw:
+        return None
+    if not raw.startswith("{"):
+        raw = base64.b64decode(raw).decode("utf-8")
+    info = json.loads(raw)
+    if info.get("type") != "service_account" or "private_key" not in info:
+        raise RuntimeError("FIREBASE_SERVICE_ACCOUNT_JSON is not a Firebase service-account key.")
+    return info
+
+
+FIREBASE_SERVICE_ACCOUNT_INFO = _service_account_from_env()
+FIREBASE_PROJECT_ID = os.getenv("FIREBASE_PROJECT_ID", "") or (FIREBASE_SERVICE_ACCOUNT_INFO or {}).get("project_id", "")
 EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "gemini-embedding-2")
 # Tried in order when the main model answers "high demand" (Google-side overload, 503).
 FALLBACK_MODELS = [
@@ -66,3 +85,6 @@ B2_BUCKET = os.getenv("B2_BUCKET", "")
 SUPABASE_URL = os.getenv("SUPABASE_URL", "")
 SUPABASE_SERVICE_KEY = os.getenv("SUPABASE_SERVICE_KEY", "")
 SUPABASE_BUCKET = os.getenv("SUPABASE_BUCKET", "materials")
+
+# Render sets RENDER=true. Its disk is wiped on every deploy, so local file storage would lose uploads.
+ON_HOST = bool(os.getenv("RENDER"))

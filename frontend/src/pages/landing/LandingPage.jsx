@@ -62,10 +62,44 @@ const WEEK = [
 ]
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri']
 
+function Period({ code, className = '' }) {
+  const a = ACTIVITY[code]
+  return (
+    <td className={`rounded-[10px] font-semibold leading-tight ${className}`} style={{ background: a.bg, color: a.ink }}>
+      {a.label}
+    </td>
+  )
+}
+
+// Phones: days down the side and three grade columns, so every label has room. Wider screens: grades down the side.
 function SampleWeek() {
   return (
-    <figure className="mx-auto mt-12 w-full max-w-[760px] rounded-[22px] bg-[#0a2a5c] p-4 text-left text-white md:p-7">
-      <table className="w-full table-fixed border-separate border-spacing-1.5 text-sm md:border-spacing-2">
+    <figure className="mx-auto mt-12 w-full max-w-[760px] rounded-[22px] bg-[#0a2a5c] p-3 text-left text-white sm:p-4 md:p-7">
+      <table className="w-full table-fixed border-separate border-spacing-1.5 text-sm sm:hidden">
+        <thead>
+          <tr>
+            <th className="w-[44px]" aria-label="Day" />
+            {WEEK.map(([grade]) => (
+              <th key={grade} className="pb-1 text-left text-xs font-semibold">
+                {grade}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {DAYS.map((day, d) => (
+            <tr key={day}>
+              <th scope="row" className="text-left text-xs font-medium text-[#c4dde7]">
+                {day}
+              </th>
+              {WEEK.map(([grade, row]) => (
+                <Period key={grade} code={row[d]} className="px-2 py-2.5 text-[0.78rem] hyphens-auto [overflow-wrap:anywhere]" />
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <table className="hidden w-full table-fixed border-separate border-spacing-1.5 text-sm sm:table md:border-spacing-2">
         <thead>
           <tr>
             <th className="w-[84px] md:w-[100px]" aria-label="Grade" />
@@ -82,14 +116,9 @@ function SampleWeek() {
               <th scope="row" className="pr-2 text-left text-sm font-semibold md:text-base">
                 {grade}
               </th>
-              {[...row].map((code, i) => {
-                const a = ACTIVITY[code]
-                return (
-                  <td key={i} className="rounded-[10px] px-2 py-3 text-[0.6875rem] leading-tight font-semibold md:px-3 md:py-4 md:text-[0.8125rem]" style={{ background: a.bg, color: a.ink }}>
-                    {a.label}
-                  </td>
-                )
-              })}
+              {[...row].map((code, i) => (
+                <Period key={i} code={code} className="px-2 py-3 text-[0.75rem] break-words hyphens-auto md:px-3 md:py-4 md:text-[0.8125rem]" />
+              ))}
             </tr>
           ))}
         </tbody>
@@ -129,7 +158,7 @@ function SampleReading() {
 function GridTile({ title, children, className, light = false, visual }) {
   return (
     <Reveal className="h-full">
-      <article className={`flex h-full min-h-[420px] flex-col items-center rounded-[28px] px-7 pt-12 pb-10 text-center md:px-10 ${className}`}>
+      <article className={`flex h-full flex-col items-center rounded-[28px] px-6 pt-10 pb-8 md:min-h-[420px] md:px-7 md:pt-12 md:pb-10 text-center md:px-10 ${className}`}>
         <h3 className="text-[1.75rem] leading-[1.1] font-semibold tracking-[-0.028em] md:text-[2.25rem]">{title}</h3>
         <p className={`mt-3 max-w-[40ch] text-[1.0625rem] leading-[1.5] ${light ? 'text-[#c4dde7]' : 'opacity-80'}`}>{children}</p>
         <div className="mt-auto w-full pt-8">{visual}</div>
@@ -188,8 +217,8 @@ export default function LandingPage() {
             <TileLinks links={['Visual aids', 'Project ideas', 'Library']} />
             <ul className="mx-auto mt-12 grid max-w-[900px] grid-cols-2 gap-3 md:grid-cols-4">
               {LANGUAGE_WORDS.map(([word, name]) => (
-                <li key={name} className="rounded-[22px] bg-sheet px-4 py-8 text-center">
-                  <span lang={{ Hindi: 'hi', English: 'en', Marathi: 'mr', Tamil: 'ta' }[name]} className="block text-[2.25rem] leading-tight font-semibold tracking-[-0.02em] text-dark-teal md:text-[2.75rem]">
+                <li key={name} className="rounded-[22px] bg-sheet px-3 py-8 text-center min-[360px]:px-4">
+                  <span lang={{ Hindi: 'hi', English: 'en', Marathi: 'mr', Tamil: 'ta' }[name]} className="block text-[1.75rem] leading-tight font-semibold tracking-[-0.02em] text-dark-teal min-[360px]:text-[2.25rem] md:text-[2.75rem]">
                     {word}
                   </span>
                   <span className="mt-1 block text-sm text-ink-2">{name}</span>

@@ -476,25 +476,28 @@ export default function MaterialsLibrary() {
             <ul className="flex flex-col divide-y divide-rule">
               {shown.map((m) => (
                 <li key={m.id} className="py-2.5">
-                  <div className="flex items-center gap-3">
-                    <input
-                      type="checkbox"
-                      aria-label={`Select ${m.title}`}
-                      className="h-4 w-4 shrink-0 accent-[var(--color-brand)]"
-                      checked={checked.has(m.id)}
-                      onChange={() => toggle(m.id)}
-                    />
-                    <Icon name={SOURCE_ICONS[m.source] ?? 'notes'} size={22} className="shrink-0 text-[var(--page-accent)]" />
+                  {/* Phones: the actions drop to their own line so the title and summary get the full width. */}
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 sm:flex-nowrap">
+                    <label className="-m-2 flex shrink-0 cursor-pointer p-2">
+                      <input
+                        type="checkbox"
+                        aria-label={`Select ${m.title}`}
+                        className="h-5 w-5 accent-[var(--color-brand)] sm:h-4 sm:w-4"
+                        checked={checked.has(m.id)}
+                        onChange={() => toggle(m.id)}
+                      />
+                    </label>
+                    <Icon name={SOURCE_ICONS[m.source] ?? 'notes'} size={22} className="shrink-0 text-[var(--page-accent)] max-sm:hidden" />
                     <button type="button" onClick={() => setOpenId(openId === m.id ? null : m.id)} className="min-w-0 flex-1 text-left">
-                      <span className="block truncate text-base font-medium hover:underline">{m.title}</span>
+                      <span className="block text-base font-medium hover:underline max-sm:line-clamp-2 sm:truncate">{m.title}</span>
                       <span className="block truncate text-xs text-ink-2">
                         {[selected === ALL && folderName(m.folder_id), m.subject, when(m.updated_at || m.created_at), m.file_size ? sizeLabel(m.file_size) : 'Typed notes']
                           .filter(Boolean)
                           .join(' · ')}
                       </span>
-                      {m.summary && <span className="mt-0.5 line-clamp-2 block text-sm text-ink-2">{m.summary}</span>}
+                      {m.summary && <span className="mt-0.5 line-clamp-2 text-sm text-ink-2">{m.summary}</span>}
                     </button>
-                    <span className="flex shrink-0 items-center gap-0.5">
+                    <span className="flex shrink-0 items-center gap-0.5 max-sm:w-full max-sm:justify-end max-sm:border-t max-sm:border-rule max-sm:pt-1">
                       <IconButton icon="assignment" label={`Make a worksheet from ${m.title}`} onClick={() => makeWorksheet({ material_ids: [m.id] })} />
                       <IconButton icon={openId === m.id ? 'expand_less' : 'edit'} label={openId === m.id ? 'Close' : `Open ${m.title}`} onClick={() => setOpenId(openId === m.id ? null : m.id)} />
                       <IconButton icon="delete" tone="danger" label={`Delete ${m.title}`} onClick={() => setConfirm({ type: 'material', id: m.id, name: m.title })} />

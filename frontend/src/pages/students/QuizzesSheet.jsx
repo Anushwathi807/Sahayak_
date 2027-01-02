@@ -127,8 +127,8 @@ export default function QuizzesSheet({ quizzes, rows }) {
             <thead>
               <tr className="border-b border-line text-xs font-medium text-ink-2">
                 <th className="py-2 pr-3">Quiz</th>
-                <th className="py-2 pr-3">Subject</th>
-                <th className="py-2 pr-3">Grade</th>
+                <th className="py-2 pr-3 max-sm:hidden">Subject</th>
+                <th className="py-2 pr-3 max-sm:hidden">Grade</th>
                 <th className="w-px py-2" aria-label="Actions" />
               </tr>
             </thead>
@@ -148,8 +148,31 @@ export default function QuizzesSheet({ quizzes, rows }) {
                           onKeyDown={onEditKey}
                           className="h-9"
                         />
+                        {/* Phones: subject and grade sit under the title instead of in narrow columns. */}
+                        <div className="mt-2 flex gap-2 sm:hidden">
+                          <Input
+                            aria-label="Subject"
+                            value={editing.subject}
+                            onChange={(e) => setEditing({ ...editing, subject: e.target.value })}
+                            onKeyDown={onEditKey}
+                            className="h-9 min-w-0 flex-1"
+                          />
+                          <Select
+                            aria-label="Grade"
+                            value={editing.grade}
+                            onChange={(e) => setEditing({ ...editing, grade: e.target.value })}
+                            onKeyDown={onEditKey}
+                            className="h-9 w-20"
+                          >
+                            {GRADES.map((g) => (
+                              <option key={g} value={g}>
+                                {g}
+                              </option>
+                            ))}
+                          </Select>
+                        </div>
                       </td>
-                      <td className="py-2.5 pr-3">
+                      <td className="py-2.5 pr-3 max-sm:hidden">
                         <Input
                           aria-label="Subject"
                           value={editing.subject}
@@ -158,7 +181,7 @@ export default function QuizzesSheet({ quizzes, rows }) {
                           className="h-9"
                         />
                       </td>
-                      <td className="py-2.5 pr-3">
+                      <td className="py-2.5 pr-3 max-sm:hidden">
                         <Select
                           aria-label="Grade"
                           value={editing.grade}
@@ -196,11 +219,17 @@ export default function QuizzesSheet({ quizzes, rows }) {
                 return (
                   <Fragment key={q.id}>
                   <tr className="border-b border-rule">
-                    <td className="py-2.5 pr-3 font-medium">{q.title}</td>
                     <td className="py-2.5 pr-3">
+                      <span className="font-medium">{q.title}</span>
+                      <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-ink-2 sm:hidden">
+                        <SubjectInk subject={q.subject} />
+                        <span>Grade {q.grade}</span>
+                      </span>
+                    </td>
+                    <td className="py-2.5 pr-3 max-sm:hidden">
                       <SubjectInk subject={q.subject} />
                     </td>
-                    <td className="py-2.5 pr-3 tabular-nums">{q.grade}</td>
+                    <td className="py-2.5 pr-3 tabular-nums max-sm:hidden">{q.grade}</td>
                     <td className="py-2.5 text-right whitespace-nowrap">
                       <span className="inline-flex items-center justify-end gap-1">
                         <IconButton icon="edit" label={`Edit ${q.title}`} onClick={() => startEdit(q)} />

@@ -52,7 +52,7 @@ export default function SavedPages({ version }) {
       )}
       {pages && pages.length === 0 && (
         <div className="px-5 py-2">
-          <EmptyState title="No pages saved yet">Add a material above with \u201cUse it in Ask Sahayak answers\u201d ticked.</EmptyState>
+          <EmptyState title="No pages saved yet">Add a material above with “Use it in Ask Sahayak answers” ticked.</EmptyState>
         </div>
       )}
       {pages && pages.length > 0 && (

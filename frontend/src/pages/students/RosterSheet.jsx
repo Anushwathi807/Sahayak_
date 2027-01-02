@@ -143,7 +143,7 @@ export default function RosterSheet({ rows, quizzes }) {
             <thead>
               <tr className="border-b border-line text-xs font-medium text-ink-2">
                 <th className="py-2 pr-3">Name</th>
-                <th className="py-2 pr-3 text-right">Grade</th>
+                <th className="py-2 pr-3 text-right max-sm:hidden">Grade</th>
                 <th className="py-2 pr-3 text-right max-sm:hidden">Average</th>
                 <th className="py-2 pr-3">Band</th>
                 <th className="w-px py-2" aria-label="Actions" />
@@ -169,10 +169,32 @@ export default function RosterSheet({ rows, quizzes }) {
                             className="h-9"
                           />
                         ) : (
-                          student.name
+                          <>
+                            {student.name}
+                            {/* Phones: the grade sits under the name, leaving room for the name itself. */}
+                            <span className="block text-sm font-normal text-ink-2 sm:hidden">
+                              Grade {student.grade}
+                              {average != null && <span className={low ? 'font-semibold text-attention' : ''}> · {Math.round(average)}%</span>}
+                            </span>
+                          </>
+                        )}
+                        {isEditing && (
+                          <Select
+                            aria-label="Grade"
+                            value={editing.grade}
+                            onChange={(e) => setEditing({ ...editing, grade: e.target.value })}
+                            onKeyDown={onEditKey}
+                            className="mt-2 h-9 w-24 sm:hidden"
+                          >
+                            {GRADES.map((g) => (
+                              <option key={g} value={g}>
+                                Grade {g}
+                              </option>
+                            ))}
+                          </Select>
                         )}
                       </td>
-                      <td className="py-2.5 pr-3 text-right tabular-nums">
+                      <td className="py-2.5 pr-3 text-right tabular-nums max-sm:hidden">
                         {isEditing ? (
                           <Select
                             aria-label="Grade"

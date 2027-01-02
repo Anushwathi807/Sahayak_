@@ -3,7 +3,7 @@ import Button from './Button'
 import Icon from './Icon'
 import { Input } from './Field'
 
-export default function TopicInput({ label = 'Topics', value, onChange, placeholder = 'Type a topic, then press Enter', hint, error }) {
+export default function TopicInput({ label = 'Topics', value, onChange, placeholder = 'Type a topic', hint, error }) {
   const id = useId()
   const [draft, setDraft] = useState('')
 
